@@ -43,11 +43,27 @@ export interface ProjectModelSettings {
   caption?: string;
 }
 
-/** Projects that have a bespoke interactive HTML viewer under public/models/<id>.html. */
-const INTERACTIVE_VIEWERS = new Set<string>(['astra']);
+/** Projects that have a bespoke interactive HTML viewer under public/models/<slug>.html. */
+const INTERACTIVE_VIEWERS = new Map<string, string>([
+  ['astra', 'astra.html'],
+]);
+
+function normalizeId(projectId: string) {
+  return (projectId || '').trim().toLowerCase();
+}
 
 export function hasInteractiveViewer(projectId: string) {
-  return INTERACTIVE_VIEWERS.has(projectId);
+  return INTERACTIVE_VIEWERS.has(normalizeId(projectId));
+}
+
+function interactiveFileFor(projectId: string): string | undefined {
+  const id = normalizeId(projectId);
+  if (INTERACTIVE_VIEWERS.has(id)) return INTERACTIVE_VIEWERS.get(id);
+  // Fallback: anything that looks like ASTRA keeps the ASTRA viewer, so the admin
+  // dropdown's "Interactive viewer" option always resolves to something real on
+  // this account's starter project — even after renames.
+  if (/astra/.test(id)) return 'astra.html';
+  return undefined;
 }
 
 export interface ProjectPageSettings {
@@ -191,8 +207,9 @@ export function getPublicHttpsUrl(value?: string) {
 }
 
 export function getModelSource(projectId: string, model: ProjectModelSettings) {
-  if (model.mode === 'interactive' && hasInteractiveViewer(projectId)) {
-    return `${import.meta.env.BASE_URL}models/${projectId}.html`;
+  if (model.mode === 'interactive') {
+    const file = interactiveFileFor(projectId);
+    if (file) return `${import.meta.env.BASE_URL}models/${file}`;
   }
   if (model.mode === 'illustration' && hasStarterModel(projectId)) {
     return `${import.meta.env.BASE_URL}models/${projectId}.glb`;
