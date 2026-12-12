@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASTRA — Interactive 3D Viewer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink:#f5f5f7; --muted:#a1a1a6; --faint:#6e6e73; --accent:#5fd0a0; }
+    * { box-sizing: border-box; }
+    html, body { margin:0; height:100%; overflow:hidden; background:#0a0b0d; }
+    body { font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',Arial,sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+    #viewer { position:fixed; inset:0; width:100%; height:100%; display:block; outline:none; cursor:grab; touch-action:none; }
+    #viewer:active { cursor:grabbing; }
+    .dock { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:20; display:flex; align-items:center; gap:4px; padding:6px;
+      border-radius:999px; background:rgba(28,29,33,.72); backdrop-filter:saturate(180%) blur(24px); -webkit-backdrop-filter:saturate(180%) blur(24px);
+      border:1px solid rgba(255,255,255,.09); box-shadow:0 18px 50px rgba(0,0,0,.45); max-width:calc(100vw - 20px); }
+    .btn { appearance:none; border:0; background:transparent; color:var(--ink); font:500 12px/1 'Inter',sans-serif; padding:10px 14px; border-radius:999px; cursor:pointer; display:flex; gap:6px; align-items:center; white-space:nowrap; transition:background .2s,color .2s; }
+    .btn:hover { background:rgba(255,255,255,.09); }
+    .btn[aria-pressed="true"] { background:#f5f5f7; color:#111; }
+    .btn svg { width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+    .sep { width:1px; height:20px; background:rgba(255,255,255,.12); margin:0 4px; }
+    .swatches { display:flex; gap:7px; align-items:center; padding:0 6px; }
+    .swatch { width:20px; height:20px; border-radius:50%; border:1.5px solid rgba(255,255,255,.28); cursor:pointer; padding:0; transition:transform .2s; }
+    .swatch:hover { transform:scale(1.12); }
+    .swatch.active { box-shadow:0 0 0 2px #0e0f11, 0 0 0 3px #f5f5f7; }
+    .labels { position:fixed; inset:0; z-index:15; pointer-events:none; }
+    .label { position:absolute; left:0; top:0; transform:translate(-50%,-110%); font:500 11px/1.2 'Inter',sans-serif; color:#eef4ef; background:rgba(12,14,16,.82); border:1px solid rgba(255,255,255,.18); padding:4px 10px; border-radius:999px; white-space:nowrap; letter-spacing:.02em; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 4px 18px rgba(0,0,0,.45); opacity:0; transition:opacity .25s; will-change:left,top,opacity; }
+    .label.ext { border-color:rgba(95,208,160,.55); color:#d8ffe8; }
+    .label::after { content:''; position:absolute; left:50%; top:100%; width:1px; height:14px; background:linear-gradient(180deg,rgba(230,240,235,.65),transparent); transform:translateX(-50%); }
+    #loader { position:fixed; inset:0; z-index:100; background:#0a0b0d; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; transition:opacity .5s ease, visibility .5s; color:var(--muted); font-size:12px; letter-spacing:.14em; text-transform:uppercase; }
+    #loader.hidden { opacity:0; visibility:hidden; pointer-events:none; }
+    .l-track { width:160px; height:2px; background:rgba(255,255,255,.12); border-radius:2px; overflow:hidden; }
+    #loader-bar { height:100%; width:0; background:#f5f5f7; transition:width .3s; }
+    @media (max-width:640px) { .btn span { display:none; } .btn { padding:10px; } .label { font-size:10px; padding:3px 8px; } }
+  </style>
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+  } }
+  </script>
+</head>
+<body>
+  <canvas id="viewer" tabindex="0" aria-label="Interactive 3D model of the ASTRA device"></canvas>
+
+  <nav class="dock" aria-label="Viewer controls">
+    <button class="btn" id="btn-open" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 13h16v7H4zM6 13V9h12v4M12 3v4M9.5 5.5 12 3l2.5 2.5"/></svg><span>Open case</span></button>
+    <button class="btn" id="btn-explode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg><span>Exploded</span></button>
+    <button class="btn" id="btn-rotate" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg><span>Auto-rotate</span></button>
+    <div class="sep"></div>
+    <div class="swatches">
+      <button class="swatch active" data-finish="silver" title="Silver grey" style="background:#8c8f94"></button>
+      <button class="swatch" data-finish="graphite" title="Graphite" style="background:#3a3c41"></button>
+      <button class="swatch" data-finish="pearl" title="Pearl white" style="background:#e9e8e4"></button>
+      <button class="swatch" data-finish="moss" title="Field green" style="background:#5d7a4f"></button>
+    </div>
+    <div class="sep"></div>
+    <button class="btn" id="btn-reset" title="Reset view"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg></button>
+  </nav>
+
+  <div id="labels" class="labels" aria-hidden="true"></div>
+
+  <div id="loader">
+    <div id="loader-text">Loading</div>
+    <div class="l-track"><div id="loader-bar"></div></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    import { buildAstraScene, LABELS } from './astra-scene.js';
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $('viewer');
+    const loaderEl = $('loader');
+    const loaderBar = $('loader-bar');
+    const loaderText = $('loader-text');
+    const labelsEl = $('labels');
+    const btnOpen = $('btn-open');
+    const btnExplode = $('btn-explode');
+    const btnRotate = $('btn-rotate');
+    const btnReset = $('btn-reset');
+    const swatches = Array.from(document.querySelectorAll('.swatch'));
+
+    function setProgress(p, t) { loaderBar.style.width = p + '%'; if (t) loaderText.textContent = t; }
+    setProgress(10, 'Loading model');
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(DPR);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    // Subtle gradient background
+    {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+      const g = c.getContext('2d');
+      const grd = g.createRadialGradient(512, 470, 40, 512, 560, 820);
+      grd.addColorStop(0, '#454a53'); grd.addColorStop(0.35, '#23262c');
+      grd.addColorStop(0.75, '#0f1013'); grd.addColorStop(1, '#060607');
+      g.fillStyle = grd; g.fillRect(0, 0, 1024, 1024);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      scene.background = tex;
+    }
+
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+    const HOME_POS = new THREE.Vector3(-1.5, 2.15, 3.6);
+    const HOME_TARGET = new THREE.Vector3(0.08, 0.06, 0);
+    camera.position.copy(HOME_POS);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.copy(HOME_TARGET);
+    controls.minDistance = 1.3;
+    controls.maxDistance = 9;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.enablePan = false;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.9;
+
+    // Studio env for reflections
+    function buildStudioEnv() {
+      const s = new THREE.Scene();
+      const add = (w, h, pos, intensity, color = 0xffffff) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity), side: THREE.DoubleSide, toneMapped: false }));
+        m.position.set(...pos); m.lookAt(0, 0, 0); s.add(m);
+      };
+      add(34, 24, [0, 24, 2], 5.0);
+      add(7, 36, [-34, 4, 6], 7.5, 0xf2f6ff);
+      add(7, 36, [34, 4, 10], 5.5, 0xfff2e6);
+      add(40, 5, [0, 8, -37], 6.0);
+      add(46, 16, [0, 2, 38], 1.4);
+      return s;
+    }
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(buildStudioEnv(), 0.02).texture;
+
+    const key = new THREE.DirectionalLight(0xffffff, 1.3);
+    key.position.set(-1.2, 3.3, 1.9); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+    const sc = key.shadow.camera; sc.left = -2.3; sc.right = 2.3; sc.top = 2.3; sc.bottom = -2.3; sc.near = 0.5; sc.far = 9;
+    key.shadow.bias = -0.0004; key.shadow.normalBias = 0.0035; key.shadow.radius = 5;
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xdfe9ff, 0.55);
+    rim.position.set(2, 1.2, -2.6); scene.add(rim);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.ShadowMaterial({ opacity: 0.55 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.001; floor.receiveShadow = true;
+    scene.add(floor);
+
+    setProgress(40, 'Decoding model');
+
+    // Build the ASTRA scene
+    const { modelGroup, baseGroup, lidGroup, internalsHolder, externalSensors, labels, animations } =
+      buildAstraScene({ THREE, STLLoader });
+    scene.add(modelGroup);
+
+    // Make all meshes cast/receive shadows
+    modelGroup.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+
+    // Finish swap: recolor the enclosure material (first child's material in base_group)
+    const FINISHES = {
+      silver:   { color: 0x8c8f94, roughness: 0.5, metalness: 0.12 },
+      graphite: { color: 0x3b3d42, roughness: 0.46, metalness: 0.1 },
+      pearl:    { color: 0xe3e2de, roughness: 0.52, metalness: 0.03 },
+      moss:     { color: 0x5d7a4f, roughness: 0.5, metalness: 0.05 },
+    };
+    const bodyMat = baseGroup.children[0].material;
+    function applyFinish(key) {
+      const f = FINISHES[key]; if (!f) return;
+      bodyMat.color.setHex(f.color);
+      bodyMat.roughness = f.roughness;
+      bodyMat.metalness = f.metalness;
+      swatches.forEach((s) => s.classList.toggle('active', s.dataset.finish === key));
+    }
+    swatches.forEach((s) => s.addEventListener('click', () => applyFinish(s.dataset.finish)));
+
+    // Build label DOM
+    labels.forEach((entry) => {
+      const el = document.createElement('div');
+      el.className = entry.kind === 'external' ? 'label ext' : 'label';
+      el.textContent = entry.name;
+      labelsEl.appendChild(el);
+      entry.el = el;
+    });
+
+    // Compose + render
+    const composer = new EffectComposer(renderer);
+    composer.setPixelRatio(DPR);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new OutputPass());
+
+    function resize() {
+      const w = window.innerWidth, h = window.innerHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.fov = w / h < 1 ? 42 : 30;
+      camera.updateProjectionMatrix();
+      composer.setSize(w, h);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- Animation state ---
+    const state = { open: false, explode: false, openT: 0, explodeT: 0 };
+    const ease = (t) => t * t * (3 - 2 * t);
+    const LID_OPEN_Y = 1.14, LID_EXPLODE_Y = 1.80, BASE_EXPLODE_Y = -0.216, INT_EXPLODE_Y = 0.312;
+
+    function update(dt) {
+      const k = 1 - Math.pow(0.0009, dt);
+      state.openT += ((state.open || state.explode ? 1 : 0) - state.openT) * k;
+      state.explodeT += ((state.explode ? 1 : 0) - state.explodeT) * k;
+      const o = ease(Math.min(1, state.openT)), e = ease(Math.min(1, state.explodeT));
+      lidGroup.position.y  = LID_OPEN_Y * o + (LID_EXPLODE_Y - LID_OPEN_Y) * e;
+      baseGroup.position.y = BASE_EXPLODE_Y * e;
+      internalsHolder.position.y = INT_EXPLODE_Y * e;
+    }
+
+    function glideCam(opened) {
+      const dist = opened ? 5.6 : 4.4;
+      const dir = camera.position.clone().sub(controls.target).normalize();
+      camAnim = { t: 0, fromPos: camera.position.clone(), toPos: controls.target.clone().add(dir.multiplyScalar(dist)) };
+      if (opened) camAnim.toPos.y = Math.max(camAnim.toPos.y, 3);
+    }
+    let camAnim = null;
+    function setOpen(v) { state.open = v; btnOpen.setAttribute('aria-pressed', String(v)); if (!v && state.explode) setExplode(false); glideCam(v || state.explode); }
+    function setExplode(v) { state.explode = v; btnExplode.setAttribute('aria-pressed', String(v)); glideCam(v || state.open); }
+
+    btnOpen.addEventListener('click', () => setOpen(!state.open));
+    btnExplode.addEventListener('click', () => setExplode(!state.explode));
+    btnRotate.addEventListener('click', () => { controls.autoRotate = !controls.autoRotate; btnRotate.setAttribute('aria-pressed', String(controls.autoRotate)); });
+    btnReset.addEventListener('click', () => {
+      state.open = false; state.explode = false;
+      btnOpen.setAttribute('aria-pressed', 'false'); btnExplode.setAttribute('aria-pressed', 'false');
+      camAnim = { t: 0, fromPos: camera.position.clone(), toPos: HOME_POS.clone() };
+      controls.autoRotate = true; btnRotate.setAttribute('aria-pressed', 'true');
+    });
+    controls.addEventListener('start', () => { controls.autoRotate = false; btnRotate.setAttribute('aria-pressed', 'false'); camAnim = null; });
+
+    // --- Label projection ---
+    const _v = new THREE.Vector3();
+    function updateLabels() {
+      const internalShow = state.openT > 0.45;
+      const w = window.innerWidth, h = window.innerHeight;
+      for (const entry of labels) {
+        if (!entry.el) continue;
+        const show = entry.kind === 'external' ? true : internalShow;
+        if (!show) { entry.el.style.opacity = '0'; continue; }
+        entry.marker.getWorldPosition(_v);
+        _v.project(camera);
+        if (_v.z > 1) { entry.el.style.opacity = '0'; continue; }
+        entry.el.style.left = ((_v.x * 0.5 + 0.5) * w) + 'px';
+        entry.el.style.top  = ((-_v.y * 0.5 + 0.5) * h) + 'px';
+        entry.el.style.opacity = '1';
+      }
+    }
+
+    setProgress(100, 'Ready');
+    setTimeout(() => loaderEl.classList.add('hidden'), 350);
+
+    // --- Main loop ---
+    let last = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      update(dt);
+      if (camAnim) {
+        camAnim.t = Math.min(1, camAnim.t + dt / 1.1);
+        camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease(camAnim.t));
+        if (camAnim.t >= 1) camAnim = null;
+      }
+      controls.update();
+      composer.render(dt);
+      updateLabels();
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

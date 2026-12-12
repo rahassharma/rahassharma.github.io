@@ -1,7 +1,9 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { buildAstraModel } from './astra-model.mjs';
 
 // GLTFExporter uses FileReader to assemble the binary buffer in browsers.
 globalThis.FileReader = class {
@@ -116,29 +118,9 @@ function probe(parent, x, y, z) {
   return part;
 }
 
+// ASTRA: detailed engineering model (STL enclosure + internals + wiring + external sensors).
 function astra() {
-  const model = new THREE.Group();
-  model.name = 'ASTRA engineering illustration';
-  board(model, -1.06, 0.10, -0.53, 2.30, 1.55, finish.navy);
-  const valve = group(model, 1.24, 0.08, 0.08, 'Solenoid valve');
-  box(valve, 0, 0.32, 0, 1.07, 0.54, 0.73, finish.brass, 0.13);
-  for (const side of [-1, 1]) {
-    const coupler = cylinder(valve, side * 0.54, 0.32, 0, 0.265, 0.36, finish.brass, 6);
-    coupler.rotation.z = Math.PI / 2;
-    const opening = cylinder(valve, side * 0.733, 0.32, 0, 0.158, 0.015, finish.black);
-    opening.rotation.z = Math.PI / 2;
-  }
-  box(valve, 0, 0.84, 0, 0.65, 0.63, 0.57, finish.black, 0.072);
-  cylinder(valve, 0, 1.18, 0, 0.17, 0.11, finish.steel, 6);
-  const moisture = probe(model, -0.76, 0.08, 0.89);
-  moisture.rotation.y = -Math.PI * 0.14;
-  box(model, 0.63, 0.13, -1.02, 0.53, 0.26, 0.40, finish.blue, 0.046);
-  box(model, 1.02, 0.085, -1.02, 0.25, 0.17, 0.42, finish.jade, 0.034);
-  for (const z of [-1.13, -0.94]) cylinder(model, 1.02, 0.182, z, 0.065, 0.035, finish.steel, 16);
-  wire(model, [[-1.59, 0.19, -1.04], [-1.02, 0.54, -1.33], [0.01, 0.36, -1.16], [0.65, 0.24, -0.97]], finish.amber);
-  wire(model, [[0.96, 0.16, -1.06], [1.78, 0.38, -0.84], [1.84, 0.62, -0.16], [1.44, 0.81, 0.06]], finish.red);
-  wire(model, [[-1.69, 0.19, 0.04], [-1.86, 0.32, 0.62], [-1.26, 0.20, 0.44], [-0.91, 0.14, 0.58]], finish.black);
-  return model;
+  return buildAstraModel({ THREE, STLLoader });
 }
 
 function kavach() {

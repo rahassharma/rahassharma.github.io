@@ -185,7 +185,10 @@ export function getPublicHttpsUrl(value?: string) {
 
 export function getModelSource(projectId: string, model: ProjectModelSettings) {
   if (model.mode === 'illustration' && hasStarterModel(projectId)) {
-    return `${import.meta.env.BASE_URL}models/${projectId}.glb`;
+    // ASTRA gets the full interactive HTML viewer (open-case, explode, labels, swatches).
+    // Other starter projects keep their GLB illustrations.
+    const file = projectId === 'astra' ? 'astra.html' : `${projectId}.glb`;
+    return `${import.meta.env.BASE_URL}models/${file}`;
   }
   if (model.mode === 'upload' && model.upload?.dataUrl?.startsWith('data:model/gltf-binary;base64,')) {
     return model.upload.dataUrl;

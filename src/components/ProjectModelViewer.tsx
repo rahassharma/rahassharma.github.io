@@ -43,7 +43,68 @@ interface ProjectModelViewerProps {
   caption?: string;
 }
 
-export function ProjectModelViewer({ src, title, poster, enabled, onEnable, illustrative, caption }: ProjectModelViewerProps) {
+/** HTML-based interactive viewer: embed a self-contained interactive HTML scene
+ *  (e.g. the detailed ASTRA viewer with Open-case, Explode, labels and animations)
+ *  in an iframe. Used whenever the model source URL ends in .html / .htm. */
+function HtmlModelViewer({ src, title, poster, enabled, onEnable, illustrative, caption }: ProjectModelViewerProps) {
+  const [loaded, setLoaded] = useState(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const resetView = () => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    // Reload the iframe to reset camera/state.
+    const url = iframeRef.current!.src;
+    iframeRef.current!.src = 'about:blank';
+    requestAnimationFrame(() => { iframeRef.current!.src = url; setLoaded(false); });
+  };
+  return (
+    <figure className="project-model">
+      <div className="project-model__stage" aria-busy={enabled && !loaded}>
+        {enabled && (
+          <iframe
+            ref={iframeRef}
+            className="project-model__canvas"
+            title={`Interactive 3D viewer for ${title}`}
+            src={src}
+            allow="fullscreen"
+            loading="eager"
+            onLoad={() => setLoaded(true)}
+            style={{ width: '100%', height: '100%', border: 0, display: 'block' }}
+          />
+        )}
+        {(!enabled || !loaded) && (
+          <div className="project-model__placeholder">
+            <img src={poster} alt="" loading="lazy" />
+            <div className="project-model__start">
+              {enabled ? (
+                <p role="status">Loading 3D model...</p>
+              ) : (
+                <button type="button" className="project-action project-action--primary" onClick={onEnable}>
+                  <Box size={18} aria-hidden="true" /> Load 3D model
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {enabled && loaded && (
+          <div className="project-model__controls" role="group" aria-label="Model controls">
+            <button type="button" aria-label="Reset 3D view" title="Reset view" onClick={resetView}><RotateCcw size={16} /></button>
+          </div>
+        )}
+      </div>
+      <figcaption className="project-model__caption">
+        <span>{caption?.trim() || (illustrative ? 'Illustrative reconstruction. Not a measured CAD model.' : 'Interactive project model.')}</span>
+        {enabled && loaded && <span className="font-mono-meta">Drag inside the viewer to orbit / Use the on-screen dock for Open-case, Explode, finish and auto-rotate</span>}
+      </figcaption>
+    </figure>
+  );
+}
+
+export function ProjectModelViewer(props: ProjectModelViewerProps) {
+  const path = props.src.split('#')[0].split('?')[0].toLowerCase();
+  if (path.endsWith('.html') || path.endsWith('.htm')) return <HtmlModelViewer {...props} />;
+
+  const { src, title, poster, enabled, onEnable, illustrative, caption } = props;
   const mountRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<ModelViewerElement | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -87,7 +148,6 @@ export function ProjectModelViewer({ src, title, poster, enabled, onEnable, illu
       viewer.setAttribute('exposure', '1.12');
       viewer.addEventListener('load', onLoad);
       viewer.addEventListener('error', onError);
-      // A fragment bypasses the viewer's failed-load cache without changing the HTTP URL.
       viewer.setAttribute('src', attempt ? `${src.split('#')[0]}#retry-${attempt}` : src);
       mount.appendChild(viewer);
     }).catch(onError);
@@ -105,8 +165,6 @@ export function ProjectModelViewer({ src, title, poster, enabled, onEnable, illu
   async function resetView() {
     const viewer = viewerRef.current;
     if (!viewer) return;
-
-    // Set a distinct camera goal first so reset also works after user orbiting.
     viewer.cameraOrbit = viewer.getCameraOrbit().toString();
     viewer.fieldOfView = `${viewer.getFieldOfView()}deg`;
     await viewer.updateComplete;
