@@ -48,6 +48,15 @@ export interface Publication {
   note?: string;
   bibtex: string;
   tags: string[];
+  /** Optional 3D model for this publication. Either a URL to a .glb / .html file
+   *  (external or under {BASE_URL}models/…) or a data: URL from an upload.
+   *  When set, the publication card shows a "View 3D model" button that reveals
+   *  the same ProjectModelViewer used on project pages. */
+  modelUrl?: string;
+  /** Optional caption shown under the model (e.g. "System described in this paper"). */
+  modelCaption?: string;
+  /** Optional poster image (any URL / data:URL) shown before the model loads. */
+  modelPoster?: string;
 }
 
 export interface ProjectSpecBlock {
@@ -88,6 +97,15 @@ export interface HonorItem {
   distinction: string;
   details: string;
   credentialMeta?: string;
+  /** Optional 3D model for this honor. Either a URL to a .glb / .html file
+   *  (external or under {BASE_URL}models/…) or a data: URL from an upload.
+   *  When set, the honor row shows a "View 3D model" button that reveals
+   *  the same ProjectModelViewer used on project pages. */
+  modelUrl?: string;
+  /** Optional caption shown under the model (e.g. "Prototype that won this award"). */
+  modelCaption?: string;
+  /** Optional poster image (any URL / data:URL) shown before the model loads. */
+  modelPoster?: string;
 }
 
 export interface SiteProfile {

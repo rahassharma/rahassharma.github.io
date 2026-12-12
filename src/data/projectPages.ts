@@ -183,11 +183,18 @@ export function getPublicHttpsUrl(value?: string) {
   }
 }
 
+// ASTRA has a bespoke interactive HTML viewer (open-case, explode, labels, swatches).
+// Any time ASTRA is in illustration mode, or has no explicit custom model, serve it.
+const ASTRA_HTML_VIEWER = 'astra.html';
+
 export function getModelSource(projectId: string, model: ProjectModelSettings) {
+  // ASTRA: default to the HTML viewer unless the user has explicitly uploaded
+  // or linked their own model. illustration/none both land on astra.html.
+  if (projectId === 'astra' && model.mode !== 'upload' && model.mode !== 'url') {
+    return `${import.meta.env.BASE_URL}models/${ASTRA_HTML_VIEWER}`;
+  }
   if (model.mode === 'illustration' && hasStarterModel(projectId)) {
-    // ASTRA gets the full interactive HTML viewer (open-case, explode, labels, swatches).
-    // Other starter projects keep their GLB illustrations.
-    const file = projectId === 'astra' ? 'astra.html' : `${projectId}.glb`;
+    const file = projectId === 'astra' ? ASTRA_HTML_VIEWER : `${projectId}.glb`;
     return `${import.meta.env.BASE_URL}models/${file}`;
   }
   if (model.mode === 'upload' && model.upload?.dataUrl?.startsWith('data:model/gltf-binary;base64,')) {

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { BookMarked, FileText, Info } from 'lucide-react';
+import { BookMarked, Box, ChevronDown, FileText, Info } from 'lucide-react';
 import { Publication } from '../data/siteData';
 import { Scroll3DStage, ScrollReveal, TiltCard } from './AppleMotion';
+import { ProjectModelViewer } from './ProjectModelViewer';
 
 interface PublicationsSectionProps {
   publications: Publication[];
@@ -11,6 +12,8 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
   publications,
 }) => {
   const [openBibtexId, setOpenBibtexId] = useState<string | null>(null);
+  const [openModelId, setOpenModelId] = useState<string | null>(null);
+  const [enabledModels, setEnabledModels] = useState<Record<string, boolean>>({});
 
   return (
     <section
@@ -38,6 +41,8 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
       <div className="mt-12 space-y-6">
         {publications.map((pub, idx) => {
           const isBibOpen = openBibtexId === pub.id;
+          const hasModel = !!pub.modelUrl?.trim();
+          const isModelOpen = openModelId === pub.id;
 
           return (
             <Scroll3DStage key={pub.id} intensity={0.85}>
@@ -111,19 +116,48 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
                         ))}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setOpenBibtexId(isBibOpen ? null : pub.id)}
-                        className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1.5 font-mono-meta text-[11px] text-[var(--text-secondary)] transition-all duration-300 hover:scale-[1.04] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
-                      >
-                        {isBibOpen ? 'Hide BibTeX' : 'BibTeX'}
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {hasModel && (
+                          <button
+                            type="button"
+                            onClick={() => setOpenModelId(isModelOpen ? null : pub.id)}
+                            aria-expanded={isModelOpen}
+                            aria-controls={`pub-model-${pub.id}`}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono-meta text-[11px] font-medium text-[var(--text)] transition-all duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+                          >
+                            <Box className="h-3 w-3" />
+                            {isModelOpen ? 'Hide 3D model' : 'View 3D model'}
+                            <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${isModelOpen ? 'rotate-180' : ''}`} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setOpenBibtexId(isBibOpen ? null : pub.id)}
+                          className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1.5 font-mono-meta text-[11px] text-[var(--text-secondary)] transition-all duration-300 hover:scale-[1.04] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+                        >
+                          {isBibOpen ? 'Hide BibTeX' : 'BibTeX'}
+                        </button>
+                      </div>
                     </div>
 
                     {isBibOpen && (
                       <pre className="apple-modal-enter mt-4 overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 font-mono-meta text-xs leading-relaxed text-[var(--text-secondary)]">
                         <code>{pub.bibtex}</code>
                       </pre>
+                    )}
+
+                    {hasModel && isModelOpen && (
+                      <div id={`pub-model-${pub.id}`} className="mt-4">
+                        <ProjectModelViewer
+                          src={pub.modelUrl!}
+                          title={pub.title}
+                          poster={pub.modelPoster || ''}
+                          enabled={!!enabledModels[pub.id]}
+                          onEnable={() => setEnabledModels((prev) => ({ ...prev, [pub.id]: true }))}
+                          illustrative
+                          caption={pub.modelCaption}
+                        />
+                      </div>
                     )}
                   </article>
                 </TiltCard>

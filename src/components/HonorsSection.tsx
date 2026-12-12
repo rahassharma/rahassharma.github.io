@@ -1,11 +1,90 @@
-import React from 'react';
-import { Award } from 'lucide-react';
+import React, { useState } from 'react';
+import { Award, Box, ChevronDown } from 'lucide-react';
 import { HonorItem } from '../data/siteData';
 import { ScrollReveal } from './AppleMotion';
+import { ProjectModelViewer } from './ProjectModelViewer';
 
 interface HonorsSectionProps {
   honors: HonorItem[];
 }
+
+/** One honor row, with an optional expandable 3D model viewer. */
+const HonorRow: React.FC<{ honor: HonorItem; index: number }> = ({ honor, index }) => {
+  const [expanded, setExpanded] = useState(false);
+  const [modelEnabled, setModelEnabled] = useState(false);
+  const hasModel = !!honor.modelUrl?.trim();
+
+  return (
+    <ScrollReveal variant="up" delay={index * 90}>
+      <div className="group grid grid-cols-1 items-start gap-4 rounded-xl py-7 transition-all duration-300 hover:bg-[var(--surface)]/80 hover:pl-5 sm:px-3 md:grid-cols-12 md:gap-6">
+        <div className="md:col-span-3">
+          <span className="font-mono-meta text-sm font-semibold text-[var(--accent)]">
+            {honor.year}
+          </span>
+          <p className="mt-1 font-mono-meta text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+            {honor.shortTag}
+          </p>
+        </div>
+
+        <div className="md:col-span-4">
+          <h3 className="font-serif-display text-2xl leading-snug text-[var(--text)] transition-colors group-hover:text-[var(--accent)]">
+            {honor.title}
+          </h3>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono-meta text-[11px] font-medium text-[var(--accent)] transition-transform duration-300 group-hover:scale-[1.04]">
+              <Award className="h-3 w-3" />
+              {honor.distinction}
+            </span>
+            {honor.credentialMeta && (
+              <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono-meta text-[11px] text-[var(--text-secondary)]">
+                {honor.credentialMeta}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="md:col-span-5">
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]">
+            {honor.details}
+          </p>
+
+          {hasModel && (
+            <button
+              type="button"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono-meta text-[11px] font-medium text-[var(--text)] transition-all duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              aria-expanded={expanded}
+              aria-controls={`honor-model-${honor.id}`}
+              onClick={() => setExpanded((v) => !v)}
+            >
+              <Box className="h-3 w-3" />
+              {expanded ? 'Hide 3D model' : 'View 3D model'}
+              <ChevronDown
+                className={`h-3 w-3 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+              />
+            </button>
+          )}
+        </div>
+
+        {hasModel && expanded && (
+          <div
+            id={`honor-model-${honor.id}`}
+            className="md:col-span-12 mt-4"
+          >
+            <ProjectModelViewer
+              src={honor.modelUrl!}
+              title={honor.title}
+              poster={honor.modelPoster || ''}
+              enabled={modelEnabled}
+              onEnable={() => setModelEnabled(true)}
+              illustrative
+              caption={honor.modelCaption}
+            />
+          </div>
+        )}
+      </div>
+    </ScrollReveal>
+  );
+};
 
 export const HonorsSection: React.FC<HonorsSectionProps> = ({ honors }) => {
   return (
@@ -34,41 +113,7 @@ export const HonorsSection: React.FC<HonorsSectionProps> = ({ honors }) => {
 
       <div className="mt-12 divide-y divide-[var(--border)] border-y border-[var(--border)]">
         {honors.map((honor, idx) => (
-          <ScrollReveal key={honor.id} variant="up" delay={idx * 90}>
-            <div className="group grid grid-cols-1 items-start gap-4 rounded-xl py-7 transition-all duration-300 hover:bg-[var(--surface)]/80 hover:pl-5 sm:px-3 md:grid-cols-12 md:gap-6">
-              <div className="md:col-span-3">
-                <span className="font-mono-meta text-sm font-semibold text-[var(--accent)]">
-                  {honor.year}
-                </span>
-                <p className="mt-1 font-mono-meta text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                  {honor.shortTag}
-                </p>
-              </div>
-
-              <div className="md:col-span-4">
-                <h3 className="font-serif-display text-2xl leading-snug text-[var(--text)] transition-colors group-hover:text-[var(--accent)]">
-                  {honor.title}
-                </h3>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono-meta text-[11px] font-medium text-[var(--accent)] transition-transform duration-300 group-hover:scale-[1.04]">
-                    <Award className="h-3 w-3" />
-                    {honor.distinction}
-                  </span>
-                  {honor.credentialMeta && (
-                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono-meta text-[11px] text-[var(--text-secondary)]">
-                      {honor.credentialMeta}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="md:col-span-5">
-                <p className="text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]">
-                  {honor.details}
-                </p>
-              </div>
-            </div>
-          </ScrollReveal>
+          <HonorRow key={honor.id} honor={honor} index={idx} />
         ))}
       </div>
     </section>

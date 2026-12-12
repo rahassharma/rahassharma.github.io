@@ -100,9 +100,16 @@ function HtmlModelViewer({ src, title, poster, enabled, onEnable, illustrative, 
   );
 }
 
+function isHtmlModelSource(src: string): boolean {
+  if (!src) return false;
+  // data: urls are never html viewers.
+  if (src.startsWith('data:')) return false;
+  const path = src.split('#')[0].split('?')[0].toLowerCase();
+  return path.endsWith('.html') || path.endsWith('.htm');
+}
+
 export function ProjectModelViewer(props: ProjectModelViewerProps) {
-  const path = props.src.split('#')[0].split('?')[0].toLowerCase();
-  if (path.endsWith('.html') || path.endsWith('.htm')) return <HtmlModelViewer {...props} />;
+  if (isHtmlModelSource(props.src)) return <HtmlModelViewer {...props} />;
 
   const { src, title, poster, enabled, onEnable, illustrative, caption } = props;
   const mountRef = useRef<HTMLDivElement>(null);

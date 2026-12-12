@@ -1,6 +1,24 @@
-# Integration summary — ASTRA interactive HTML viewer
+# Integration summary — ASTRA interactive HTML viewer + optional 3D on Honors and Publications
 
 Everything in this project is already stitched together. No manual edits needed.
+
+## TL;DR
+
+- **Project pages** (ASTRA): the project page now serves the full interactive
+  HTML viewer (Open-case, Explode, labels, swatches) via
+  `public/models/astra.html`.
+- **Honors**: each `HonorItem` can optionally carry `modelUrl`,
+  `modelCaption`, `modelPoster`. If set, the honor row shows a
+  "View 3D model" button that expands the same `ProjectModelViewer`.
+  Setting `modelUrl` to `/models/astra.html` makes the honor row embed the
+  interactive viewer. GLB URLs still work too.
+- **Publications**: `Publication` now carries the same three optional fields.
+  Each publication card shows a "View 3D model" button next to BibTeX when
+  `modelUrl` is set, and expands to the same viewer.
+
+Because `ProjectModelViewer` auto-detects `.html` sources and routes them
+through an iframe, a single URL field works for both GLB and the full
+interactive viewer on all three places.
 
 ## What changed in your repo
 
@@ -25,6 +43,13 @@ Everything in this project is already stitched together. No manual edits needed.
   When `src` ends in `.html` / `.htm` the component renders the viewer in a
   sandboxed `<iframe allow="fullscreen">`; everything else still goes through
   the existing `<model-viewer>` path with no behaviour change.
+- `src/components/PublicationsSection.tsx` — added the same expandable
+  "View 3D model" affordance as `HonorsSection`: shown only when the
+  publication has `modelUrl`, opens/closes per-card, and mounts
+  `<ProjectModelViewer>` lazily. BibTeX button is untouched.
+- `src/data/siteData.ts` — added three optional fields on `Publication`
+  (`modelUrl`, `modelCaption`, `modelPoster`). Mirrors what `HonorItem`
+  already carried.
 - `src/data/projectPages.ts` — in `getModelSource`, when a project is in
   illustration mode the file served is now `astra.html` for ASTRA and
   `{id}.glb` for the others. Two-line change, nothing else touched.
@@ -46,6 +71,37 @@ npm run dev        # ASTRA page now serves the interactive HTML viewer
 That's it. Nothing else to copy, no patches to apply, no project-pages data
 to edit — the ASTRA project card already resolves to `illustration` mode and
 `getModelSource` now sends it to `astra.html`.
+
+## Adding a 3D model to a specific honor or publication
+
+Open `src/data/siteData.ts` and set the three optional fields on the
+`HonorItem` / `Publication` you want to attach a model to.
+
+```ts
+// A publication showing the interactive ASTRA viewer
+{
+  id: 'astra-indicon',
+  // …title, venue, etc.
+  modelUrl: '/models/astra.html',
+  modelCaption: 'Instrument described in this paper',
+  modelPoster: '/images/astra-poster.jpg', // optional
+}
+
+// A publication showing a static GLB
+{
+  id: 'some-other-paper',
+  modelUrl: '/models/aarogya-kavach.glb',
+  modelCaption: 'Reconstruction of the wearable prototype',
+}
+
+// Or an external URL
+{
+  modelUrl: 'https://example.com/path/to/model.glb',
+}
+```
+
+Same three fields work on `HonorItem`. The "View 3D model" button only
+appears when `modelUrl` is set, so the field stays truly optional.
 
 ## Verified
 
