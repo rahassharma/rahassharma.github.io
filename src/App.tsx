@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   DEFAULT_HONORS,
   DEFAULT_PROFILE,
@@ -9,6 +9,7 @@ import {
   Publication,
   SiteProfile,
 } from './data/siteData';
+import { projectIdFromHash } from './data/projectPages';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { MissionSection } from './components/MissionSection';
@@ -16,8 +17,13 @@ import { PublicationsSection } from './components/PublicationsSection';
 import { WorkSection } from './components/WorkSection';
 import { HonorsSection } from './components/HonorsSection';
 import { ContactSection } from './components/ContactSection';
-import { ProjectModal } from './components/ProjectModal';
+import { ProjectPage, ProjectPageUnavailable } from './components/ProjectPage';
 import { AdminLoginModal } from './components/AdminLoginModal';
+import {
+  AmbientAurora,
+  KeynoteIntroCurtain,
+  ScrollProgressBar,
+} from './components/AppleMotion';
 import {
   AdminPanel,
   AdminTabId,
@@ -50,7 +56,7 @@ function loadJSON<T>(key: string, fallback: T): T {
     if (!raw) return fallback;
     const parsed = JSON.parse(raw);
     if (Array.isArray(fallback)) {
-      return Array.isArray(parsed) && parsed.length > 0 ? (parsed as T) : fallback;
+      return Array.isArray(parsed) ? (parsed as T) : fallback;
     }
     if (typeof fallback === 'object' && fallback !== null) {
       return { ...(fallback as object), ...(parsed as object) } as T;
@@ -130,7 +136,34 @@ export function App() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<AdminTabId>('profile');
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [locationHash, setLocationHash] = useState(() => typeof window === 'undefined' ? '' : window.location.hash);
+  const [playHomeIntro] = useState(() => projectIdFromHash(locationHash) === null);
+  const [loadingPublishedSite, setLoadingPublishedSite] = useState(true);
+  const [projectsSavedLocally, setProjectsSavedLocally] = useState(true);
+  const projectId = projectIdFromHash(locationHash);
+  const onProjectPage = projectId !== null;
+  const activeProject = visibility.projects ? projects.find(({ id }) => id === projectId) : undefined;
+  const previousHash = useRef<string | null>(null);
+
+  useEffect(() => {
+    const onHashChange = () => setLocationHash(window.location.hash);
+    window.addEventListener('hashchange', onHashChange);
+    onHashChange();
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useLayoutEffect(() => {
+    const enteredHome = previousHash.current === null || projectIdFromHash(previousHash.current) !== null;
+    previousHash.current = locationHash;
+    if (onProjectPage) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      document.getElementById('project-page-title')?.focus({ preventScroll: true });
+    } else if (enteredHome && /^#[a-z]+$/.test(locationHash)) {
+      const section = document.getElementById(locationHash.slice(1));
+      const navHeight = document.querySelector('header')?.offsetHeight ?? 0;
+      if (section) window.scrollTo({ top: window.scrollY + section.getBoundingClientRect().top - navHeight, behavior: 'instant' });
+    }
+  }, [locationHash, onProjectPage, activeProject?.id]);
 
   const markDirty = useCallback(() => {
     setHasUnpublishedChanges(true);
@@ -156,7 +189,7 @@ export function App() {
       if (Array.isArray(snap.publications) && snap.publications.length > 0) {
         setPublicationsState(snap.publications);
       }
-      if (Array.isArray(snap.projects) && snap.projects.length > 0) {
+      if (Array.isArray(snap.projects)) {
         setProjectsState(snap.projects);
       }
       if (Array.isArray(snap.honors) && snap.honors.length > 0) {
@@ -176,12 +209,17 @@ export function App() {
   useEffect(() => {
     let active = true;
     const shouldSkipForLocalDraft = isAdmin && hasUnpublishedChanges;
-    if (shouldSkipForLocalDraft) return;
+    if (shouldSkipForLocalDraft) {
+      setLoadingPublishedSite(false);
+      return;
+    }
 
     fetchWorldwideSiteData(getEffectivePublicConfig()).then((snap) => {
       if (active && snap) {
         applyRemoteSnapshot(snap);
       }
+    }).finally(() => {
+      if (active) setLoadingPublishedSite(false);
     });
 
     return () => {
@@ -250,6 +288,7 @@ export function App() {
     const root = document.documentElement;
     root.setAttribute('data-theme', theme);
     root.setAttribute('data-accent', profile.accent);
+    root.setAttribute('data-motion', profile.motionMode || 'apple');
 
     if (profile.accent === 'custom') {
       const hex = normalizeHex(profile.customAccentHex) || '#265C4B';
@@ -268,14 +307,17 @@ export function App() {
     } catch {
       // ignore
     }
-  }, [theme, profile.accent, profile.customAccentHex]);
+  }, [theme, profile.accent, profile.customAccentHex, profile.motionMode]);
 
   useEffect(() => {
     applyFontSettingsToDocument(profile.fonts || DEFAULT_FONT_SETTINGS);
   }, [profile.fonts]);
 
   useEffect(() => {
-    document.title = `${profile.name} — ${profile.tagline}`;
+    document.title = activeProject ? `${activeProject.title} | ${profile.name}` : `${profile.name} — ${profile.tagline}`;
+  }, [activeProject, profile.name, profile.tagline]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profile));
     } catch {
@@ -286,8 +328,9 @@ export function App() {
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_PROJECTS_KEY, JSON.stringify(projects));
+      setProjectsSavedLocally(true);
     } catch {
-      // ignore
+      setProjectsSavedLocally(false);
     }
   }, [projects]);
 
@@ -355,13 +398,16 @@ export function App() {
   };
 
   return (
-    <div className="paper-grain min-h-screen bg-[var(--bg)] text-[var(--text)]">
+    <div className="paper-grain relative min-h-screen bg-[var(--bg)] text-[var(--text)]">
+      {playHomeIntro && <KeynoteIntroCurtain monogram={profile.monogram} name={profile.name} tagline={profile.tagline} />}
+      <ScrollProgressBar />
+      {!onProjectPage && <AmbientAurora />}
       <Navbar
         profile={profile}
         theme={theme}
         isAdmin={isAdmin}
         onToggleTheme={() => setThemeState((t) => (t === 'light' ? 'dark' : 'light'))}
-        onOpenAdmin={() => handleOpenAdmin('profile')}
+        onOpenAdmin={() => handleOpenAdmin(activeProject ? 'projects' : 'profile')}
         onLogout={handleLogout}
       />
 
@@ -383,7 +429,7 @@ export function App() {
               </button>
               <button
                 type="button"
-                onClick={() => handleOpenAdmin('profile')}
+                onClick={() => handleOpenAdmin(activeProject ? 'projects' : 'profile')}
                 className="font-mono-meta text-[11px] font-medium text-[var(--accent)] underline-offset-2 hover:underline cursor-pointer"
               >
                 Open Studio
@@ -393,29 +439,24 @@ export function App() {
         </div>
       )}
 
-      <main>
-        <Hero profile={profile} />
-        {visibility.mission && <MissionSection profile={profile} />}
-        {visibility.publications && (
-          <PublicationsSection publications={publications} />
+      <main className="relative z-10">
+        {onProjectPage ? (
+          activeProject ? (
+            <ProjectPage key={activeProject.id} project={activeProject} projects={projects} author={profile.name} />
+          ) : (
+            <ProjectPageUnavailable loading={loadingPublishedSite} showProjects={visibility.projects} />
+          )
+        ) : (
+          <>
+            <Hero profile={profile} />
+            {visibility.mission && <MissionSection profile={profile} />}
+            {visibility.publications && <PublicationsSection publications={publications} />}
+            {visibility.projects && <WorkSection projects={projects} />}
+            {visibility.honors && <HonorsSection honors={honors} />}
+            <ContactSection profile={profile} onOpenCustomize={() => handleOpenAdmin('profile')} />
+          </>
         )}
-        {visibility.projects && (
-          <WorkSection
-            projects={projects}
-            onSelectProject={(project) => setSelectedProject(project)}
-          />
-        )}
-        {visibility.honors && <HonorsSection honors={honors} />}
-        <ContactSection
-          profile={profile}
-          onOpenCustomize={() => handleOpenAdmin('profile')}
-        />
       </main>
-
-      <ProjectModal
-        project={selectedProject}
-        onClose={() => setSelectedProject(null)}
-      />
 
       <AdminLoginModal
         open={loginOpen}
@@ -426,6 +467,8 @@ export function App() {
       <AdminPanel
         open={panelOpen && isAdmin}
         initialTab={panelTab}
+        initialProjectId={activeProject?.id}
+        projectsSavedLocally={projectsSavedLocally}
         hasUnpublishedChanges={hasUnpublishedChanges}
         profile={profile}
         publications={publications}

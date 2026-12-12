@@ -28,6 +28,7 @@ import {
   DEFAULT_PROFILE,
   DEFAULT_PROJECTS,
   HonorItem,
+  MotionMode,
   Project,
   Publication,
   SiteProfile,
@@ -40,6 +41,7 @@ import { ImageControl } from './ImageControl';
 import { SOCIAL_PLATFORM_OPTIONS, SocialIcon } from './SocialIcons';
 import { PublishTab } from './PublishTab';
 import { FontsTab } from './FontsTab';
+import { ProjectPageEditor } from './ProjectPageEditor';
 import { DEFAULT_FONT_SETTINGS } from '../utils/fontManager';
 
 export interface SectionVisibility {
@@ -71,6 +73,8 @@ export type AdminTabId =
 interface AdminPanelProps {
   open: boolean;
   initialTab?: AdminTabId;
+  initialProjectId?: string;
+  projectsSavedLocally: boolean;
   hasUnpublishedChanges: boolean;
   profile: SiteProfile;
   publications: Publication[];
@@ -149,6 +153,8 @@ function moveItem<T>(arr: T[], from: number, to: number): T[] {
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   open,
   initialTab,
+  initialProjectId,
+  projectsSavedLocally,
   hasUnpublishedChanges,
   profile,
   publications,
@@ -169,14 +175,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onClose,
 }) => {
   const [tab, setTab] = useState<AdminTabId>(initialTab || 'profile');
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
   useEffect(() => {
     if (open && initialTab) {
       setTab(initialTab);
+      if (initialTab === 'projects' && initialProjectId) setSelectedProjectId(initialProjectId);
     }
-  }, [open, initialTab]);
+  }, [open, initialTab, initialProjectId]);
   const [selectedPubId, setSelectedPubId] = useState<string | null>(null);
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedHonorId, setSelectedHonorId] = useState<string | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
   const [hexDraft, setHexDraft] = useState<string>(
@@ -1126,6 +1133,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   {selectedProject ? (
                     <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 p-4 sm:p-5">
                       <h3 className="font-serif-display text-xl text-[var(--text)]">Edit Project</h3>
+                      <ProjectPageEditor
+                        key={selectedProject.id}
+                        project={selectedProject}
+                        projects={projects}
+                        projectsSavedLocally={projectsSavedLocally}
+                        onSelectProject={setSelectedProjectId}
+                        onChange={(page) => patchProject(selectedProject.id, { page })}
+                      />
                       <div className="grid grid-cols-2 gap-3">
                         <Field label="Code"><input value={selectedProject.code} onChange={(e) => patchProject(selectedProject.id, { code: e.target.value })} className={inputCls} /></Field>
                         <Field label="Year"><input value={selectedProject.year} onChange={(e) => patchProject(selectedProject.id, { year: e.target.value })} className={inputCls} /></Field>
@@ -1539,6 +1554,59 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       Custom hex accents automatically generate balanced hover and
                       soft tint shades for both light and dark modes.
                     </p>
+                  </div>
+                </div>
+
+                {/* Apple Motion Engine Intensity */}
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 p-4">
+                  <p className={labelCls}>Motion & Animation Engine</p>
+                  <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                    Control how cinematic and animation-heavy the website feels.
+                  </p>
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    {(
+                      [
+                        {
+                          key: 'apple' as MotionMode,
+                          title: 'Apple Motion (Heavy)',
+                          desc: '3D tilt glare, scroll parallax, blur reveals, magnetic buttons & aurora.',
+                        },
+                        {
+                          key: 'balanced' as MotionMode,
+                          title: 'Balanced',
+                          desc: 'Softer reveals & lighter ambient motion.',
+                        },
+                        {
+                          key: 'minimal' as MotionMode,
+                          title: 'Minimal / Off',
+                          desc: 'Instant static layout with zero animations.',
+                        },
+                      ]
+                    ).map((opt) => {
+                      const active = (profile.motionMode || 'apple') === opt.key;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => updateProfileField('motionMode', opt.key)}
+                          className={`rounded-xl border p-3 text-left transition-all cursor-pointer ${
+                            active
+                              ? 'border-[var(--accent)] bg-[var(--surface)] text-[var(--text)]'
+                              : 'border-[var(--border)] bg-[var(--bg)]/50 text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                          }`}
+                        >
+                          <p className="flex items-center justify-between text-xs font-semibold text-[var(--text)]">
+                            <span>{opt.title}</span>
+                            {active && (
+                              <Check className="h-3.5 w-3.5 text-[var(--accent)]" />
+                            )}
+                          </p>
+                          <p className="mt-1 text-[11px] leading-snug text-[var(--text-muted)]">
+                            {opt.desc}
+                          </p>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 

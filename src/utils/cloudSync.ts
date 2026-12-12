@@ -236,6 +236,13 @@ function normalizeSnapshot(raw: unknown): Partial<SiteSnapshot> | null {
       specs: toArray(proj.specs) ?? [],
       outcomes: toArray(proj.outcomes) ?? [],
       stack: toArray<string>(proj.stack) ?? [],
+      ...(proj.page ? {
+        page: {
+          ...proj.page,
+          connections: toArray(proj.page.connections) ?? [],
+          recognition: toArray(proj.page.recognition) ?? [],
+        },
+      } : {}),
     }));
   }
 

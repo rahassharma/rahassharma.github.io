@@ -1,6 +1,8 @@
 import { DEFAULT_FONT_SETTINGS, FontSettings } from '../utils/fontManager';
+import type { ProjectPageSettings } from './projectPages';
 
 export type AccentKey = 'terracotta' | 'forest' | 'cobalt' | 'ochre' | 'custom';
+export type MotionMode = 'apple' | 'balanced' | 'minimal';
 
 export interface CustomColorPreset {
   id: string;
@@ -75,6 +77,7 @@ export interface Project {
   outcomes: { label: string; value: string }[];
   stack: string[];
   repoUrl?: string;
+  page?: ProjectPageSettings;
 }
 
 export interface HonorItem {
@@ -105,6 +108,7 @@ export interface SiteProfile {
   customAccentHex: string;
   savedColorPresets: CustomColorPreset[];
   fonts: FontSettings;
+  motionMode: MotionMode;
   headlineStart: string;
   headlineAccent: string;
   headlineEnd: string;
@@ -164,6 +168,7 @@ export const DEFAULT_PROFILE: SiteProfile = {
   customAccentHex: '#265C4B',
   savedColorPresets: [],
   fonts: DEFAULT_FONT_SETTINGS,
+  motionMode: 'apple',
   headlineStart: 'Offline-first',
   headlineAccent: 'edge systems',
   headlineEnd: 'for the people commercial tech overlooks.',

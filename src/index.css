@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@property --apple-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
 @layer base {
   :root {
     --bg: #F9F8F6;
@@ -21,6 +27,10 @@
     --font-buttons: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-nav: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    --apple-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --apple-spring: cubic-bezier(0.34, 1.38, 0.64, 1);
+    --apple-heavy: cubic-bezier(0.22, 1.25, 0.36, 1);
   }
 
   [data-theme="dark"] {
@@ -75,7 +85,7 @@
     background-color: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
-    transition: background-color 0.25s ease, color 0.25s ease;
+    transition: background-color 0.45s var(--apple-ease), color 0.45s var(--apple-ease);
   }
 
   body {
@@ -125,43 +135,436 @@ footer button,
   background-image: radial-gradient(rgba(244, 242, 238, 0.03) 1px, transparent 0);
 }
 
-@keyframes fadeUp {
-  from {
+/* =========================================================
+   HEAVY & BULKY APPLE KEYNOTE ANIMATION SYSTEM
+   ========================================================= */
+
+@keyframes appleFadeUp {
+  0% {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translate3d(0, 56px, 0) scale(0.9) rotateX(14deg);
+    filter: blur(14px);
   }
-  to {
+  100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0) scale(1) rotateX(0deg);
+    filter: blur(0px);
+  }
+}
+
+@keyframes appleWordReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(135%) rotate(4deg) scale(0.86);
+    filter: blur(12px);
+  }
+  70% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes appleAuroraDriftA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(12vw, 7vh, 0) scale(1.26) rotate(45deg);
+  }
+  66% {
+    transform: translate3d(-8vw, 12vh, 0) scale(0.88) rotate(-35deg);
+  }
+}
+
+@keyframes appleAuroraDriftB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  40% {
+    transform: translate3d(-13vw, -9vh, 0) scale(1.28) rotate(-50deg);
+  }
+  75% {
+    transform: translate3d(9vw, -4vh, 0) scale(0.85) rotate(30deg);
+  }
+}
+
+@keyframes appleFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(0, -18px, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes appleFloatReverse {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotate(1.5deg);
+  }
+  50% {
+    transform: translate3d(0, 16px, 0) rotate(-1.5deg);
+  }
+}
+
+@keyframes appleHeroLevitate {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0);
+  }
+}
+
+@keyframes appleShimmerSweep {
+  0% {
+    background-position: -220% center;
+  }
+  100% {
+    background-position: 220% center;
+  }
+}
+
+@keyframes appleModalIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.82) translateY(48px) rotateX(10deg);
+    filter: blur(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0) rotateX(0deg);
+    filter: blur(0);
+  }
+}
+
+@keyframes appleSpinConic {
+  to {
+    --apple-angle: 360deg;
+  }
+}
+
+@keyframes appleCurtainBeam {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  50% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1.3);
+    opacity: 0;
+  }
+}
+
+@keyframes appleCurtainPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translateY(28px);
+    filter: blur(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes appleRippleExpand {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.8);
+    opacity: 0;
+  }
+}
+
+@keyframes appleBreathGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 42%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 36px 4px color-mix(in srgb, var(--accent) 32%, transparent);
   }
 }
 
 .animate-fade-up {
-  animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: appleFadeUp 1.05s var(--apple-heavy) forwards;
 }
 
 .animate-fade-up-delay-1 {
   opacity: 0;
-  animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+  animation: appleFadeUp 1.1s var(--apple-heavy) 0.14s forwards;
 }
 
 .animate-fade-up-delay-2 {
   opacity: 0;
-  animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+  animation: appleFadeUp 1.15s var(--apple-heavy) 0.28s forwards;
 }
 
 .animate-fade-up-delay-3 {
   opacity: 0;
-  animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+  animation: appleFadeUp 1.2s var(--apple-heavy) 0.42s forwards;
+}
+
+.apple-word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+.apple-word-inner {
+  display: inline-block;
+  opacity: 0;
+  animation: appleWordReveal 1.1s var(--apple-spring) forwards;
+}
+
+/* Shimmering liquid metallic accent text */
+.apple-shimmer-accent {
+  background: linear-gradient(
+    110deg,
+    var(--accent) 12%,
+    color-mix(in srgb, var(--accent) 30%, white) 48%,
+    var(--accent) 84%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: appleShimmerSweep 3.8s linear infinite;
+}
+
+.apple-aurora-a {
+  animation: appleAuroraDriftA 14s ease-in-out infinite;
+}
+
+.apple-aurora-b {
+  animation: appleAuroraDriftB 17s ease-in-out infinite;
+}
+
+.apple-float-slow {
+  animation: appleFloatSlow 4.8s ease-in-out infinite;
+}
+
+.apple-float-reverse {
+  animation: appleFloatReverse 5.6s ease-in-out infinite;
+}
+
+.apple-hero-levitate {
+  animation: appleHeroLevitate 6.5s ease-in-out infinite;
+}
+
+.apple-modal-enter {
+  animation: appleModalIn 0.55s var(--apple-spring) forwards;
+}
+
+.apple-breath-glow {
+  animation: appleBreathGlow 3.6s ease-in-out infinite;
+}
+
+/* Apple Intelligence glowing rotating conic gradient border */
+.apple-glow-border {
+  position: relative;
+  isolation: isolate;
+}
+
+.apple-glow-border::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(
+    from var(--apple-angle),
+    transparent 0deg,
+    color-mix(in srgb, var(--accent) 85%, white) 55deg,
+    var(--accent) 110deg,
+    transparent 175deg,
+    transparent 230deg,
+    color-mix(in srgb, var(--accent) 60%, white) 295deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: appleSpinConic 5s linear infinite;
+  opacity: 0.45;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.apple-glow-border:hover::before {
+  opacity: 1;
+}
+
+/* Apple glass sheen on buttons */
+.apple-btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.apple-btn-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 85%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.75s var(--apple-ease);
+  pointer-events: none;
+}
+
+.apple-btn-sheen:hover::after {
+  transform: translateX(130%);
+}
+
+/* Heavy elastic hover lift */
+.apple-hover-lift {
+  transition:
+    transform 0.55s var(--apple-spring),
+    box-shadow 0.55s var(--apple-ease),
+    border-color 0.35s ease;
+}
+
+.apple-hover-lift:hover {
+  transform: translateY(-9px) scale(1.015);
+  box-shadow:
+    0 34px 68px -22px rgba(0, 0, 0, 0.24),
+    0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* Heavy & bulky scroll reveal transitions */
+.apple-reveal {
+  will-change: transform, opacity, filter;
+  transform-origin: center bottom;
+  transition:
+    opacity 1.05s var(--apple-ease),
+    transform 1.15s var(--apple-heavy),
+    filter 1.05s var(--apple-ease);
+}
+
+.apple-reveal-hidden-up {
+  opacity: 0;
+  transform: perspective(1200px) translate3d(0, 86px, 0) scale(0.88) rotateX(12deg);
+  filter: blur(14px);
+}
+
+.apple-reveal-hidden-scale {
+  opacity: 0;
+  transform: perspective(1200px) translate3d(0, 64px, -60px) scale(0.82) rotateX(14deg);
+  filter: blur(16px);
+}
+
+.apple-reveal-hidden-left {
+  opacity: 0;
+  transform: perspective(1200px) translate3d(-92px, 18px, 0) scale(0.88) rotateY(14deg);
+  filter: blur(14px);
+}
+
+.apple-reveal-hidden-right {
+  opacity: 0;
+  transform: perspective(1200px) translate3d(92px, 18px, 0) scale(0.88) rotateY(-14deg);
+  filter: blur(14px);
+}
+
+.apple-reveal-visible {
+  opacity: 1;
+  transform: perspective(1200px) translate3d(0, 0, 0) scale(1) rotateX(0deg) rotateY(0deg);
+  filter: blur(0px);
+}
+
+/* Balanced motion mode (calmer travel & blur) */
+[data-motion="balanced"] .apple-aurora-a,
+[data-motion="balanced"] .apple-aurora-b {
+  opacity: 0.35;
+}
+
+[data-motion="balanced"] .apple-glow-border::before {
+  opacity: 0.2;
+}
+
+[data-motion="balanced"] .apple-reveal-hidden-up,
+[data-motion="balanced"] .apple-reveal-hidden-scale,
+[data-motion="balanced"] .apple-reveal-hidden-left,
+[data-motion="balanced"] .apple-reveal-hidden-right {
+  filter: blur(3px);
+  transform: translate3d(0, 22px, 0) scale(0.98);
+}
+
+[data-motion="balanced"] .apple-hover-lift:hover {
+  transform: translateY(-4px) scale(1.005);
+}
+
+/* Minimal / Reduced motion mode */
+[data-motion="minimal"] *,
+[data-motion="minimal"] *::before,
+[data-motion="minimal"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+[data-motion="minimal"] .apple-reveal-hidden-up,
+[data-motion="minimal"] .apple-reveal-hidden-scale,
+[data-motion="minimal"] .apple-reveal-hidden-left,
+[data-motion="minimal"] .apple-reveal-hidden-right,
+[data-motion="minimal"] .apple-word-inner,
+[data-motion="minimal"] .animate-fade-up,
+[data-motion="minimal"] .animate-fade-up-delay-1,
+[data-motion="minimal"] .animate-fade-up-delay-2,
+[data-motion="minimal"] .animate-fade-up-delay-3 {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+[data-motion="minimal"] .apple-glow-border::before {
+  display: none !important;
+}
+
+[data-motion="minimal"] .apple-shimmer-accent {
+  background: none !important;
+  color: var(--accent) !important;
+  -webkit-background-clip: initial !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
   .animate-fade-up-delay-1,
   .animate-fade-up-delay-2,
-  .animate-fade-up-delay-3 {
-    animation: none;
-    opacity: 1;
-    transform: none;
+  .animate-fade-up-delay-3,
+  .apple-word-inner,
+  .apple-reveal {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .apple-aurora-a,
+  .apple-aurora-b,
+  .apple-float-slow,
+  .apple-float-reverse,
+  .apple-hero-levitate,
+  .apple-breath-glow,
+  .apple-glow-border::before {
+    animation: none !important;
   }
 }
