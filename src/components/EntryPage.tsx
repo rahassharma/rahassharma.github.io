@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Award, BookMarked, Box, Download, FileText } from 'lucide-react';
 import type { HonorItem, Project, Publication } from '../data/siteData';
-import type { EntryKind } from '../data/entryPages';
+import { getEntryResourceUrl, type EntryKind } from '../data/entryPages';
 import { projectHref } from '../data/projectPages';
 import { ScrollReveal } from './AppleMotion';
 import { ProjectModelViewer } from './ProjectModelViewer';
@@ -166,11 +166,13 @@ export function EntryPage({ kind, record, projects, author, backHref, backLabel 
               {resources.length > 0 && (
                 <ul className="record-resources">
                   {resources.map((resource) => {
-                    const external = /^https?:\/\//i.test(resource.url);
+                    const href = getEntryResourceUrl(resource.url);
+                    if (!href) return null;
+                    const external = href.startsWith('https:');
                     return (
                       <li key={resource.id}>
                         <a
-                          href={resource.url}
+                          href={href}
                           target={external ? '_blank' : undefined}
                           rel={external ? 'noopener noreferrer' : undefined}
                           className="project-inline-link"

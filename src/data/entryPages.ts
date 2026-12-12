@@ -1,4 +1,5 @@
 import type { DetailPage, DetailPageLink, DetailPageSection } from './siteData';
+import { getPublicHttpsUrl } from './projectPages';
 
 /** The two list sections that can carry an optional dedicated detail page. */
 export type EntryKind = 'honors' | 'publications';
@@ -56,4 +57,16 @@ export function newDetailPageSection(): DetailPageSection {
 
 export function newDetailPageLink(): DetailPageLink {
   return { id: randomId('link'), label: '', url: '' };
+}
+
+/**
+ * A "document / official link" on a honor or publication's detail page may be
+ * a public HTTPS URL, or one of the site's own section anchors — the same
+ * validated set a project's recognition links accept (see getRecognitionLink
+ * in projectPages.ts). Anything else is rejected rather than linked blindly.
+ */
+export function getEntryResourceUrl(value?: string): string | undefined {
+  const url = value?.trim();
+  if (url === '#publications' || url === '#honors' || url === '#projects') return url;
+  return getPublicHttpsUrl(url);
 }

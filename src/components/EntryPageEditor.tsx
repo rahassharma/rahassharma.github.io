@@ -1,7 +1,14 @@
 import type { ReactNode } from 'react';
 import { ArrowUpRight, Plus, Trash2 } from 'lucide-react';
 import type { DetailPage, Project } from '../data/siteData';
-import { emptyDetailPage, entryHref, hasDetailPage, newDetailPageLink, newDetailPageSection } from '../data/entryPages';
+import {
+  emptyDetailPage,
+  entryHref,
+  getEntryResourceUrl,
+  hasDetailPage,
+  newDetailPageLink,
+  newDetailPageSection,
+} from '../data/entryPages';
 import type { EntryKind } from '../data/entryPages';
 
 const inputCls =
@@ -21,7 +28,9 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
  * Admin editor for a Honor or Publication's optional dedicated detail page —
  * the same underlying content model as the project page editor, trimmed down
  * to what a honor/publication actually needs: an optional hero image, a
- * subtitle, free-form sections, and a short list of reference links.
+ * subtitle, free-form sections, a validated "Documents & official links"
+ * list (HTTPS, or #publications / #honors / #projects section anchors —
+ * same mechanism as a project's own recognition links), and related projects.
  */
 export function EntryPageEditor({
   kind,
@@ -178,18 +187,34 @@ export function EntryPageEditor({
 
           <div>
             <div className="flex items-center justify-between">
-              <p className={labelCls}>Reference links ({value.links.length})</p>
+              <p className={labelCls}>Documents &amp; official links ({value.links.length})</p>
               <button
                 type="button"
                 onClick={() => patch({ links: [...value.links, newDetailPageLink()] })}
                 className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium cursor-pointer hover:border-[var(--accent)]"
               >
-                <Plus className="h-3 w-3" /> Add link
+                <Plus className="h-3 w-3" /> Add document link
               </button>
             </div>
+            <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
+              Optional HTTPS links to a paper, poster, certificate, or official record. Internal #publications, #honors, and #projects links also work.
+            </p>
             <div className="mt-2.5 space-y-2.5">
               {value.links.map((link, i) => (
-                <div key={link.id} className="flex items-center gap-2">
+                <div key={link.id} className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-meta text-[10px] text-[var(--accent)]">
+                      LINK {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => patch({ links: value.links.filter((_, x) => x !== i) })}
+                      className="text-[var(--text-muted)] hover:text-red-600 cursor-pointer"
+                      aria-label="Remove link"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                   <input
                     value={link.label}
                     onChange={(e) => {
@@ -197,8 +222,8 @@ export function EntryPageEditor({
                       next[i] = { ...next[i], label: e.target.value };
                       patch({ links: next });
                     }}
-                    className={inputCls}
-                    placeholder="Label, e.g. Read the certificate"
+                    className={`${inputCls} mt-2`}
+                    placeholder="Resource label, e.g. Paper PDF, certificate, or official record"
                   />
                   <input
                     value={link.url}
@@ -207,17 +232,14 @@ export function EntryPageEditor({
                       next[i] = { ...next[i], url: e.target.value };
                       patch({ links: next });
                     }}
-                    className={inputCls}
-                    placeholder="https://…"
+                    className={`${inputCls} mt-2`}
+                    placeholder="https://… or #publications"
                   />
-                  <button
-                    type="button"
-                    onClick={() => patch({ links: value.links.filter((_, x) => x !== i) })}
-                    className="shrink-0 text-[var(--text-muted)] hover:text-red-600 cursor-pointer"
-                    aria-label="Remove link"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  {link.url.trim() && !getEntryResourceUrl(link.url) && (
+                    <p className="mt-1.5 text-[11px] text-red-600">
+                      Use a valid HTTPS URL, or #publications / #honors / #projects.
+                    </p>
+                  )}
                 </div>
               ))}
             </div>
@@ -225,9 +247,9 @@ export function EntryPageEditor({
 
           {projects.length > 0 && (
             <div>
-              <p className={labelCls}>Connected projects ({relatedIds.length})</p>
+              <p className={labelCls}>Related projects ({relatedIds.length})</p>
               <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
-                Shown as a "Related work" list at the bottom of the page, linking back to the project.
+                Link this {entryLabel.toLowerCase()} to project pages where relevant — shown as a "Connected projects" list at the bottom of the page.
               </p>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 {projects.map((project) => {
