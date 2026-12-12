@@ -38,11 +38,12 @@ export function hasDetailPage(page?: DetailPage): page is DetailPage {
   if (!page) return false;
   const hasSection = (page.sections || []).some((s) => s.heading.trim() || s.body.trim());
   const hasLink = (page.links || []).some((l) => l.label.trim() && l.url.trim());
-  return hasSection || hasLink || !!page.subtitle?.trim() || !!page.heroImage?.trim();
+  const hasRelated = (page.relatedProjectIds || []).length > 0;
+  return hasSection || hasLink || hasRelated || !!page.subtitle?.trim() || !!page.heroImage?.trim();
 }
 
 export function emptyDetailPage(): DetailPage {
-  return { subtitle: '', heroImage: '', heroImageAlt: '', sections: [], links: [] };
+  return { subtitle: '', heroImage: '', heroImageAlt: '', sections: [], links: [], relatedProjectIds: [] };
 }
 
 function randomId(prefix: string) {

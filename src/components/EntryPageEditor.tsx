@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { ArrowUpRight, Plus, Trash2 } from 'lucide-react';
-import type { DetailPage } from '../data/siteData';
-import { emptyDetailPage, entryHref, EntryKind, hasDetailPage, newDetailPageLink, newDetailPageSection } from '../data/entryPages';
+import type { DetailPage, Project } from '../data/siteData';
+import { emptyDetailPage, entryHref, hasDetailPage, newDetailPageLink, newDetailPageSection } from '../data/entryPages';
+import type { EntryKind } from '../data/entryPages';
 
 const inputCls =
   'w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none';
@@ -27,18 +28,32 @@ export function EntryPageEditor({
   entryId,
   entryLabel,
   page,
+  projects,
   onChange,
 }: {
   kind: EntryKind;
   entryId: string;
   entryLabel: string;
   page?: DetailPage;
+  projects: Project[];
   onChange: (page: DetailPage | undefined) => void;
 }) {
   const active = hasDetailPage(page);
-  const value = page ?? emptyDetailPage();
+  // Defensive: a page saved by an older version of this editor (or a malformed
+  // cloud-sync payload) may be missing sections/links/relatedProjectIds
+  // entirely. Always normalize to real arrays so .length/.map never throws.
+  const value: DetailPage = {
+    ...emptyDetailPage(),
+    ...page,
+    sections: page?.sections ?? [],
+    links: page?.links ?? [],
+    relatedProjectIds: page?.relatedProjectIds ?? [],
+  };
 
   const patch = (partial: Partial<DetailPage>) => onChange({ ...value, ...partial });
+  const relatedIds = value.relatedProjectIds;
+  const toggleRelated = (id: string) =>
+    patch({ relatedProjectIds: relatedIds.includes(id) ? relatedIds.filter((x) => x !== id) : [...relatedIds, id] });
 
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
@@ -207,6 +222,35 @@ export function EntryPageEditor({
               ))}
             </div>
           </div>
+
+          {projects.length > 0 && (
+            <div>
+              <p className={labelCls}>Connected projects ({relatedIds.length})</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                Shown as a "Related work" list at the bottom of the page, linking back to the project.
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {projects.map((project) => {
+                  const checked = relatedIds.includes(project.id);
+                  return (
+                    <button
+                      key={project.id}
+                      type="button"
+                      onClick={() => toggleRelated(project.id)}
+                      aria-pressed={checked}
+                      className={`rounded-full border px-3 py-1.5 text-[11px] font-medium cursor-pointer transition-colors ${
+                        checked
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                          : 'border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                      }`}
+                    >
+                      {project.title}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

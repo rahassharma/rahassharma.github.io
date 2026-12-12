@@ -62,6 +62,8 @@ export interface DetailPage {
   heroImageAlt?: string;
   sections: DetailPageSection[];
   links: DetailPageLink[];
+  /** IDs of Projects to show as "Connected projects" at the bottom of the page. */
+  relatedProjectIds: string[];
 }
 
 export interface Publication {

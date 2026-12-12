@@ -10,7 +10,7 @@ import {
   SiteProfile,
 } from './data/siteData';
 import { projectIdFromHash } from './data/projectPages';
-import { ENTRY_KIND_BACK_HREF, ENTRY_KIND_BACK_LABEL, ENTRY_KIND_LABEL, entryRouteFromHash } from './data/entryPages';
+import { ENTRY_KIND_BACK_HREF, ENTRY_KIND_BACK_LABEL, entryRouteFromHash } from './data/entryPages';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { MissionSection } from './components/MissionSection';
@@ -461,12 +461,9 @@ export function App() {
           activeHonor ? (
             <EntryPage
               key={activeHonor.id}
-              kicker={ENTRY_KIND_LABEL.honors}
-              meta={`${activeHonor.year} · ${activeHonor.distinction}`}
-              title={activeHonor.title}
-              subtitle={activeHonor.details}
-              credential={activeHonor.credentialMeta}
-              page={activeHonor.page ?? { sections: [], links: [] }}
+              kind="honors"
+              record={activeHonor}
+              projects={projects}
               author={profile.name}
               backHref={ENTRY_KIND_BACK_HREF.honors}
               backLabel={ENTRY_KIND_BACK_LABEL.honors}
@@ -474,12 +471,9 @@ export function App() {
           ) : activePublication ? (
             <EntryPage
               key={activePublication.id}
-              kicker={ENTRY_KIND_LABEL.publications}
-              meta={`${activePublication.indexLabel} · ${activePublication.year}`}
-              title={activePublication.title}
-              subtitle={activePublication.abstract}
-              credential={activePublication.credentialMeta}
-              page={activePublication.page ?? { sections: [], links: [] }}
+              kind="publications"
+              record={activePublication}
+              projects={projects}
               author={profile.name}
               backHref={ENTRY_KIND_BACK_HREF.publications}
               backLabel={ENTRY_KIND_BACK_LABEL.publications}

@@ -1095,6 +1095,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         entryId={selectedPub.id}
                         entryLabel="Publication"
                         page={selectedPub.page}
+                        projects={projects}
                         onChange={(page) => patchPub(selectedPub.id, { page })}
                       />
                     </div>
@@ -1321,6 +1322,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         entryId={selectedHonor.id}
                         entryLabel="Honor"
                         page={selectedHonor.page}
+                        projects={projects}
                         onChange={(page) => patchHonor(selectedHonor.id, { page })}
                       />
                     </div>

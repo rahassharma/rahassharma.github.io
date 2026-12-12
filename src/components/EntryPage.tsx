@@ -1,117 +1,264 @@
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
-import type { DetailPage } from '../data/siteData';
+import { useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Award, BookMarked, Box, Download, FileText } from 'lucide-react';
+import type { HonorItem, Project, Publication } from '../data/siteData';
+import type { EntryKind } from '../data/entryPages';
+import { projectHref } from '../data/projectPages';
 import { ScrollReveal } from './AppleMotion';
+import { ProjectModelViewer } from './ProjectModelViewer';
 import '../projectPages.css';
+import '../recordPages.css';
 
 export interface EntryPageProps {
-  /** e.g. "Honor" or "Publication" — shown as the hero kicker. */
-  kicker: string;
-  /** Short meta line after the kicker, e.g. "2026 · Applicant" or "[1] · 2026". */
-  meta: string;
-  title: string;
-  /** Falls back to this when the detail page itself sets no subtitle. */
-  subtitle?: string;
-  /** Optional credential line (DOI, application/registration ID, verification
-   *  code, …) — shown as a labeled "Credential" fact, same as a project's facts row. */
-  credential?: string;
-  page: DetailPage;
+  kind: EntryKind;
+  record: Publication | HonorItem;
+  projects: Project[];
   author: string;
   backHref: string;
   backLabel: string;
 }
 
-/** A dedicated detail page for a Honor or Publication entry — the same hero,
- *  typography and section rhythm as a project's dedicated page (project-page.css). */
-export function EntryPage({ kicker, meta, title, subtitle, credential, page, author, backHref, backLabel }: EntryPageProps) {
-  const sections = (page.sections || []).filter((s) => s.heading.trim() || s.body.trim());
-  const links = (page.links || []).filter((l) => l.label.trim() && l.url.trim());
-  const subtitleText = page.subtitle?.trim() || subtitle;
+function isPublication(kind: EntryKind, record: Publication | HonorItem): record is Publication {
+  return kind === 'publications';
+}
+
+/** A dedicated detail page for a Honor or Publication entry — ported design: the
+ *  same hero / overview / credential / resources / related-projects rhythm as
+ *  project pages, plus the record-specific layout (recordPages.css). */
+export function EntryPage({ kind, record, projects, author, backHref, backLabel }: EntryPageProps) {
+  const paper = isPublication(kind, record) ? record : null;
+  const honor = !paper ? (record as HonorItem) : null;
+  const page = record.page;
+  const sections = (page?.sections || []).filter((s) => s.heading.trim() || s.body.trim());
+  const resources = (page?.links || []).filter((l) => l.label.trim() && l.url.trim());
+  const relatedProjects = projects.filter(({ id }) => (page?.relatedProjectIds || []).includes(id));
+  const modelUrl = record.modelUrl?.trim();
+  const hasModel = !!modelUrl;
+  const exhibitRef = useRef<HTMLElement>(null);
+  const [modelEnabled, setModelEnabled] = useState(false);
+  const [citationOpen, setCitationOpen] = useState(false);
+
+  function openModel() {
+    setModelEnabled(true);
+    const reduced = document.documentElement.dataset.motion === 'minimal' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    exhibitRef.current?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
+  }
+
+  function downloadBibtex() {
+    if (!paper?.bibtex) return;
+    const blob = new Blob([paper.bibtex], { type: 'application/x-bibtex;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${record.id.replace(/[^a-z0-9_-]+/gi, '-') || 'publication'}.bib`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   return (
-    <article className="project-page" aria-labelledby="project-page-title">
-      <section className="project-hero" aria-labelledby="project-page-title">
-        {page.heroImage && (
-          <div className="project-hero__media">
-            <img src={page.heroImage} alt={page.heroImageAlt || title} style={{ objectFit: 'cover' }} />
+    <article className={`record-page record-page--${kind === 'honors' ? 'honor' : 'paper'}`} aria-labelledby="project-page-title">
+      <header className="record-hero">
+        <div className="project-shell record-hero__inner">
+          <a className="record-back" href={backHref}>
+            <ArrowLeft size={15} aria-hidden="true" /> {backLabel}
+          </a>
+          <div className="record-hero__body">
+            <div className="record-hero__icon" aria-hidden="true">
+              {paper ? <FileText size={20} /> : <Award size={20} />}
+            </div>
+            <p className="project-kicker">
+              {paper ? `${paper.indexLabel} / ${paper.statusType}` : `${honor?.year} / ${honor?.shortTag}`}
+            </p>
+            <h1 id="project-page-title" tabIndex={-1} className="record-title font-serif-display">
+              {record.title}
+            </h1>
+            <p className="record-hero__status">
+              {paper?.status || honor?.distinction}
+              <span aria-hidden="true"> · </span>
+              {paper?.year || honor?.year}
+            </p>
+            {paper && (
+              <p className="record-hero__venue">
+                <BookMarked size={17} aria-hidden="true" />
+                <span>{paper.venue}{paper.location ? ` · ${paper.location}` : ''}</span>
+              </p>
+            )}
+            {page?.subtitle?.trim() && (
+              <p className="record-hero__venue"><span>{page.subtitle}</span></p>
+            )}
+            {hasModel && (
+              <div className="record-hero__actions">
+                <button type="button" className="project-action project-action--primary" onClick={openModel}>
+                  <Box size={17} aria-hidden="true" /> View 3D exhibit
+                </button>
+              </div>
+            )}
           </div>
-        )}
-        <div className="project-shell project-hero__layout">
-          <a className="project-hero__back" href={backHref}><ArrowLeft size={15} aria-hidden="true" /> {backLabel}</a>
-          <div className="project-hero__copy">
-            <p className="project-kicker">{kicker} <span aria-hidden="true">/</span> {meta}</p>
-            <h1 id="project-page-title" tabIndex={-1} className="font-serif-display project-hero__title">{title}</h1>
-            {subtitleText && <p className="project-hero__subtitle">{subtitleText}</p>}
-          </div>
+        </div>
+      </header>
+
+      <section className="record-section" aria-labelledby="record-overview-title">
+        <div className="project-shell record-columns">
+          <ScrollReveal>
+            <p className="project-kicker">01 / {paper ? 'Research record' : 'Recognition record'}</p>
+            <h2 id="record-overview-title" className="project-title">
+              {paper ? 'The paper.' : 'The recognition.'}
+            </h2>
+          </ScrollReveal>
+          <ScrollReveal delay={70}>
+            <p className="record-abstract">
+              {paper?.abstract || honor?.details}
+            </p>
+            {paper?.note && <p className="record-note"><strong>Note:</strong> {paper.note}</p>}
+            {record.credentialMeta && (
+              <dl className="record-credential">
+                <dt>Credential</dt>
+                <dd>{record.credentialMeta}</dd>
+              </dl>
+            )}
+            {paper && (
+              <dl className="record-credential">
+                <dt>Author</dt>
+                <dd>{author} / {paper.role}</dd>
+              </dl>
+            )}
+          </ScrollReveal>
         </div>
       </section>
 
-      {credential && (
-        <section className="project-section" aria-labelledby="entry-credential-title">
-          <div className="project-shell project-columns">
+      {hasModel && (
+        <section ref={exhibitRef} className="record-section record-section--soft record-exhibit" aria-labelledby="record-model-title">
+          <div className="project-shell">
+            <div className="project-section-heading">
+              <div>
+                <p className="project-kicker">Interactive exhibit</p>
+                <h2 id="record-model-title" className="project-title">The 3D model.</h2>
+              </div>
+              <p className="project-copy">Rotate the model and use the controls to zoom in or reset the view.</p>
+            </div>
+            <div className="mt-6">
+              <ProjectModelViewer
+                src={modelUrl!}
+                title={record.title}
+                poster={record.modelPoster || ''}
+                enabled={modelEnabled}
+                onEnable={() => setModelEnabled(true)}
+                illustrative
+                caption={record.modelCaption}
+              />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {((paper?.tags.length ?? 0) > 0 || resources.length > 0) && (
+        <section className="record-section record-section--soft" aria-labelledby="record-resources-title">
+          <div className="project-shell record-columns">
             <ScrollReveal>
-              <p className="project-kicker">Credential</p>
-              <h2 id="entry-credential-title" className="project-title">Verification.</h2>
+              <p className="project-kicker">Sources &amp; keywords</p>
+              <h2 id="record-resources-title" className="project-title">The record.</h2>
             </ScrollReveal>
-            <ScrollReveal delay={70}>
-              <dl className="project-overview__facts">
-                <div><dt>Credential</dt><dd>{credential}</dd></div>
-              </dl>
-            </ScrollReveal>
+            <div>
+              {paper && paper.tags.length > 0 && (
+                <div className="record-tags" aria-label="Research keywords">
+                  {paper.tags.map((tag) => <span key={tag}>{tag}</span>)}
+                </div>
+              )}
+              {resources.length > 0 && (
+                <ul className="record-resources">
+                  {resources.map((resource) => {
+                    const external = /^https?:\/\//i.test(resource.url);
+                    return (
+                      <li key={resource.id}>
+                        <a
+                          href={resource.url}
+                          target={external ? '_blank' : undefined}
+                          rel={external ? 'noopener noreferrer' : undefined}
+                          className="project-inline-link"
+                        >
+                          {resource.label} <ArrowUpRight size={15} aria-hidden="true" />
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           </div>
         </section>
       )}
 
       {sections.map((section, index) => (
-        <section
-          key={section.id}
-          className={`project-section ${index % 2 === 1 ? 'project-section--soft' : ''}`}
-          aria-labelledby={`entry-section-${section.id}`}
-        >
-          <div className="project-shell">
+        <section key={section.id} className="record-section" aria-labelledby={`record-section-${section.id}`}>
+          <div className="project-shell record-columns">
             <ScrollReveal>
-              <p className="project-kicker">{String(index + 1).padStart(2, '0')} /</p>
-              <h2 id={`entry-section-${section.id}`} className="project-title">
-                {section.heading || 'Untitled section'}
-              </h2>
-              <p className="project-copy mt-4" style={{ whiteSpace: 'pre-line', maxWidth: '42rem' }}>
-                {section.body}
-              </p>
+              <p className="project-kicker">{String(index + 2).padStart(2, '0')} / Detail</p>
+              <h2 id={`record-section-${section.id}`} className="project-title">{section.heading || 'Additional notes'}</h2>
+            </ScrollReveal>
+            <ScrollReveal delay={70}>
+              <p className="record-abstract record-section-body">{section.body}</p>
             </ScrollReveal>
           </div>
         </section>
       ))}
 
-      {links.length > 0 && (
-        <section className="project-section" aria-labelledby="entry-links-title">
-          <div className="project-shell">
+      {paper?.bibtex && (
+        <section className="record-section record-section--soft" aria-labelledby="record-citation-title">
+          <div className="project-shell record-columns">
             <ScrollReveal>
-              <p className="project-kicker">Further reading</p>
-              <h2 id="entry-links-title" className="project-title">Links.</h2>
-              <div className="project-ledger mt-6" style={{ maxWidth: '42rem' }}>
-                {links.map((link) => {
-                  const external = /^https?:\/\//i.test(link.url);
-                  return (
-                    <div key={link.id} className="project-recognition-row">
-                      <a
-                        href={link.url}
-                        target={external ? '_blank' : undefined}
-                        rel={external ? 'noopener noreferrer' : undefined}
-                        className="project-inline-link"
-                      >
-                        {link.label} <ArrowUpRight size={14} aria-hidden="true" />
-                      </a>
-                    </div>
-                  );
-                })}
-              </div>
+              <p className="project-kicker">Reference</p>
+              <h2 id="record-citation-title" className="project-title">Citation.</h2>
+              <button type="button" className="project-inline-link mt-5 record-citation-toggle" onClick={downloadBibtex}>
+                <Download size={15} aria-hidden="true" /> Download .bib
+              </button>
             </ScrollReveal>
+            <ScrollReveal delay={70}>
+              <button
+                type="button"
+                className="project-inline-link record-citation-toggle"
+                aria-expanded={citationOpen}
+                aria-controls="record-bibtex"
+                onClick={() => setCitationOpen(!citationOpen)}
+              >
+                {citationOpen ? 'Hide BibTeX' : 'Show BibTeX'}
+              </button>
+              {citationOpen && <pre id="record-bibtex" className="record-citation"><code>{paper.bibtex}</code></pre>}
+            </ScrollReveal>
+          </div>
+        </section>
+      )}
+
+      {relatedProjects.length > 0 && (
+        <section className="record-section" aria-labelledby="record-related-title">
+          <div className="project-shell record-columns">
+            <ScrollReveal>
+              <p className="project-kicker">Related work</p>
+              <h2 id="record-related-title" className="project-title">Connected projects.</h2>
+            </ScrollReveal>
+            <ul className="record-related-list">
+              {relatedProjects.map((project) => (
+                <li key={project.id}>
+                  <ScrollReveal>
+                    <a href={projectHref(project.id)} className="record-related-link">
+                      <div>
+                        <p className="project-kicker">{project.year}</p>
+                        <h3 className="project-item-title">{project.title}</h3>
+                        <p className="project-copy">{project.subtitle}</p>
+                      </div>
+                      <ArrowRight size={19} aria-hidden="true" />
+                    </a>
+                  </ScrollReveal>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       )}
 
       <footer className="project-footer">
         <div className="project-shell flex flex-wrap items-center justify-between gap-4">
-          <a className="project-inline-link" href={backHref}><ArrowLeft size={15} aria-hidden="true" /> {backLabel}</a>
+          <a className="project-inline-link" href={backHref}>
+            <ArrowLeft size={15} aria-hidden="true" /> {backLabel}
+          </a>
           <a className="project-kicker" href="#top">{author}</a>
         </div>
       </footer>

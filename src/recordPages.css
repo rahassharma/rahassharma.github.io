@@ -1,0 +1,93 @@
+.record-hero {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.record-hero__inner {
+  padding-block: 1.8rem clamp(3.25rem, 7vw, 6rem);
+}
+
+.record-back {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 2.5rem;
+  color: var(--text-secondary);
+  font-family: var(--font-nav);
+  font-size: .83rem;
+  font-weight: 550;
+}
+
+.record-back:hover { color: var(--accent); }
+.record-hero__body { max-width: 61rem; margin-top: clamp(3rem, 7vw, 5.25rem); }
+.record-hero__icon {
+  display: grid;
+  width: 2.55rem;
+  height: 2.55rem;
+  margin-bottom: 1.3rem;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--accent);
+}
+
+.record-title {
+  max-width: 59rem;
+  margin-top: .95rem;
+  font-size: clamp(2.85rem, 6.1vw, 5.85rem);
+  line-height: 1.03;
+  letter-spacing: -.03em;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.record-page--honor .record-title { max-width: 53rem; }
+.record-hero__status { margin-top: 1.4rem; color: var(--accent); font-size: .94rem; font-weight: 650; line-height: 1.5; }
+.record-hero__status span { margin-inline: .4rem; }
+.record-hero__venue { display: flex; align-items: start; gap: .6rem; max-width: 45rem; margin-top: .7rem; color: var(--text-secondary); font-size: .92rem; line-height: 1.6; }
+.record-hero__venue svg { flex: none; margin-top: .24rem; color: var(--accent); }
+.record-hero__actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.3rem; }
+.record-exhibit { scroll-margin-top: 4.3rem; }
+.record-model-poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #d9e0d2;
+  opacity: .16;
+}
+.record-model-poster svg { width: 6rem; height: 6rem; }
+.record-exhibit .project-model__start { position: relative; z-index: 1; }
+
+.record-section { padding-block: clamp(3.3rem, 6.7vw, 5.7rem); border-bottom: 1px solid var(--border); }
+.record-section--soft { background: var(--surface-subtle); }
+.record-columns { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.35fr); gap: clamp(1.8rem, 6vw, 5rem); align-items: start; }
+.record-abstract { color: var(--text); font-size: clamp(1rem, 1.65vw, 1.18rem); line-height: 1.78; white-space: pre-line; overflow-wrap: anywhere; }
+.record-section-body { color: var(--text-secondary); }
+.record-note { margin-top: 1.35rem; padding: 1rem 1.1rem; border-left: 2px solid var(--accent); background: var(--surface-subtle); color: var(--text-secondary); font-size: .88rem; line-height: 1.7; }
+.record-note strong { color: var(--text); }
+.record-credential { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: 1.55rem; padding-top: .85rem; border-top: 1px solid var(--border); font-size: .8rem; }
+.record-credential dt { color: var(--text-muted); }
+.record-credential dd { color: var(--text); font-weight: 550; }
+.record-tags { display: flex; flex-wrap: wrap; gap: .5rem; }
+.record-tags span { padding: .35rem .7rem; border: 1px solid var(--border); border-radius: 2rem; color: var(--text-secondary); font: 500 .73rem var(--font-mono); line-height: 1.4; }
+.record-resources { display: flex; flex-direction: column; gap: 1.1rem; margin-top: 1.7rem; }
+.record-citation-toggle { cursor: pointer; }
+.record-citation { margin-top: 1rem; padding: 1.2rem; border: 1px solid var(--border); background: var(--bg); color: var(--text-secondary); font: 400 .78rem/1.75 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.record-related-list { border-top: 1px solid var(--border-strong); }
+.record-related-list li + li { border-top: 1px solid var(--border); }
+.record-related-link { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem 1.35rem; }
+.record-related-link svg { flex: none; color: var(--accent); transition: translate 250ms var(--apple-ease); }
+.record-related-link:hover .project-item-title { color: var(--accent); }
+.record-related-link:hover svg { translate: 3px 0; }
+.record-page a:focus-visible, .record-page button:focus-visible, .project-unavailable a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+@media (max-width: 45rem) {
+  .record-columns { grid-template-columns: minmax(0, 1fr); }
+  .record-title { font-size: clamp(2.7rem, 10vw, 4.4rem); }
+  .record-hero__body { margin-top: 2.4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record-related-link svg { transition: none; }
+}
