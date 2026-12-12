@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Award, Box, ChevronDown } from 'lucide-react';
+import { ArrowUpRight, Award, Box, ChevronDown } from 'lucide-react';
 import { HonorItem } from '../data/siteData';
+import { entryHref, hasDetailPage } from '../data/entryPages';
 import { ScrollReveal } from './AppleMotion';
 import { ProjectModelViewer } from './ProjectModelViewer';
 
@@ -13,6 +14,7 @@ const HonorRow: React.FC<{ honor: HonorItem; index: number }> = ({ honor, index 
   const [expanded, setExpanded] = useState(false);
   const [modelEnabled, setModelEnabled] = useState(false);
   const hasModel = !!honor.modelUrl?.trim();
+  const hasFullPage = hasDetailPage(honor.page);
 
   return (
     <ScrollReveal variant="up" delay={index * 90}>
@@ -48,10 +50,19 @@ const HonorRow: React.FC<{ honor: HonorItem; index: number }> = ({ honor, index 
             {honor.details}
           </p>
 
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+          {hasFullPage && (
+            <a
+              href={entryHref('honors', honor.id)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono-meta text-[11px] font-medium text-[var(--text)] transition-all duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            >
+              Full story <ArrowUpRight className="h-3 w-3" />
+            </a>
+          )}
           {hasModel && (
             <button
               type="button"
-              className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono-meta text-[11px] font-medium text-[var(--text)] transition-all duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono-meta text-[11px] font-medium text-[var(--text)] transition-all duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
               aria-expanded={expanded}
               aria-controls={`honor-model-${honor.id}`}
               onClick={() => setExpanded((v) => !v)}
@@ -63,6 +74,7 @@ const HonorRow: React.FC<{ honor: HonorItem; index: number }> = ({ honor, index 
               />
             </button>
           )}
+          </div>
         </div>
 
         {hasModel && expanded && (

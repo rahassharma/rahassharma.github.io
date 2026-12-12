@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { BookMarked, Box, ChevronDown, FileText, Info } from 'lucide-react';
+import { ArrowUpRight, BookMarked, Box, ChevronDown, FileText, Info } from 'lucide-react';
 import { Publication } from '../data/siteData';
+import { entryHref, hasDetailPage } from '../data/entryPages';
 import { Scroll3DStage, ScrollReveal, TiltCard } from './AppleMotion';
 import { ProjectModelViewer } from './ProjectModelViewer';
 
@@ -43,6 +44,7 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
           const isBibOpen = openBibtexId === pub.id;
           const hasModel = !!pub.modelUrl?.trim();
           const isModelOpen = openModelId === pub.id;
+          const hasFullPage = hasDetailPage(pub.page);
 
           return (
             <Scroll3DStage key={pub.id} intensity={0.85}>
@@ -117,6 +119,14 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
+                        {hasFullPage && (
+                          <a
+                            href={entryHref('publications', pub.id)}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono-meta text-[11px] font-medium text-[var(--text)] transition-all duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                          >
+                            Full write-up <ArrowUpRight className="h-3 w-3" />
+                          </a>
+                        )}
                         {hasModel && (
                           <button
                             type="button"

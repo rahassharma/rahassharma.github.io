@@ -34,6 +34,36 @@ export type ProjectCategory =
   | 'Precision Agriculture'
   | 'Humanitarian Wearables';
 
+/** One body section of an optional dedicated detail page (see {@link DetailPage}). */
+export interface DetailPageSection {
+  id: string;
+  heading: string;
+  body: string;
+}
+
+/** One external reference link shown at the bottom of an optional detail page. */
+export interface DetailPageLink {
+  id: string;
+  label: string;
+  url: string;
+}
+
+/**
+ * An optional, dedicated full page for a Honor or Publication entry — used when
+ * the compact list row isn't enough room to explain something properly. Rendered
+ * with the exact same visual design (hero, typography, section rhythm) as a
+ * project's dedicated page, via the shared `project-page` styles.
+ */
+export interface DetailPage {
+  /** Overrides the list row's own one-line description in the page hero, if set. */
+  subtitle?: string;
+  /** Optional full-bleed hero image (any URL / data:URL). */
+  heroImage?: string;
+  heroImageAlt?: string;
+  sections: DetailPageSection[];
+  links: DetailPageLink[];
+}
+
 export interface Publication {
   id: string;
   indexLabel: string;
@@ -57,6 +87,9 @@ export interface Publication {
   modelCaption?: string;
   /** Optional poster image (any URL / data:URL) shown before the model loads. */
   modelPoster?: string;
+  /** Optional dedicated page — same design as a project page — for when this
+   *  publication needs more room to explain than the card allows. */
+  page?: DetailPage;
 }
 
 export interface ProjectSpecBlock {
@@ -106,6 +139,9 @@ export interface HonorItem {
   modelCaption?: string;
   /** Optional poster image (any URL / data:URL) shown before the model loads. */
   modelPoster?: string;
+  /** Optional dedicated page — same design as a project page — for when this
+   *  honor needs more room to explain than the row allows. */
+  page?: DetailPage;
 }
 
 export interface SiteProfile {
@@ -262,6 +298,9 @@ export const DEFAULT_PUBLICATIONS: Publication[] = [
   year      = {2026},
   note      = {Accepted for publication in IEEE Xplore}
 }`,
+    modelUrl: `${import.meta.env.BASE_URL}models/astra.html`,
+    modelCaption: 'Interactive 3D model of the ASTRA hardware described in this paper (optional — expand for detail).',
+    modelPoster: '/images/project-astra.jpg',
   },
   {
     id: 'pub-kavach-ghtc-2026',
@@ -482,6 +521,9 @@ export const DEFAULT_HONORS: HonorItem[] = [
     distinction: 'Active Participant',
     details:
       'Active participant deploying the ASTRA edge-and-app precision irrigation prototype for supervised agricultural field trials.',
+    modelUrl: `${import.meta.env.BASE_URL}models/astra.html`,
+    modelCaption: 'Interactive 3D model of the deployed ASTRA prototype (optional — expand for detail).',
+    modelPoster: '/images/project-astra.jpg',
   },
   {
     id: 'honor-nypc',

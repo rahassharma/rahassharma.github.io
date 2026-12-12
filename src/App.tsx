@@ -10,6 +10,7 @@ import {
   SiteProfile,
 } from './data/siteData';
 import { projectIdFromHash } from './data/projectPages';
+import { ENTRY_KIND_BACK_HREF, ENTRY_KIND_BACK_LABEL, ENTRY_KIND_LABEL, entryRouteFromHash } from './data/entryPages';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { MissionSection } from './components/MissionSection';
@@ -18,6 +19,7 @@ import { WorkSection } from './components/WorkSection';
 import { HonorsSection } from './components/HonorsSection';
 import { ContactSection } from './components/ContactSection';
 import { ProjectPage, ProjectPageUnavailable } from './components/ProjectPage';
+import { EntryPage, EntryPageUnavailable } from './components/EntryPage';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import {
   AmbientAurora,
@@ -137,12 +139,17 @@ export function App() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<AdminTabId>('profile');
   const [locationHash, setLocationHash] = useState(() => typeof window === 'undefined' ? '' : window.location.hash);
-  const [playHomeIntro] = useState(() => projectIdFromHash(locationHash) === null);
+  const [playHomeIntro] = useState(() => projectIdFromHash(locationHash) === null && entryRouteFromHash(locationHash) === null);
   const [loadingPublishedSite, setLoadingPublishedSite] = useState(true);
   const [projectsSavedLocally, setProjectsSavedLocally] = useState(true);
   const projectId = projectIdFromHash(locationHash);
   const onProjectPage = projectId !== null;
   const activeProject = visibility.projects ? projects.find(({ id }) => id === projectId) : undefined;
+  const entryRoute = entryRouteFromHash(locationHash);
+  const onEntryPage = entryRoute !== null;
+  const onDetailPage = onProjectPage || onEntryPage;
+  const activeHonor = entryRoute?.kind === 'honors' && visibility.honors ? honors.find(({ id }) => id === entryRoute.id) : undefined;
+  const activePublication = entryRoute?.kind === 'publications' && visibility.publications ? publications.find(({ id }) => id === entryRoute.id) : undefined;
   const previousHash = useRef<string | null>(null);
 
   useEffect(() => {
@@ -153,9 +160,12 @@ export function App() {
   }, []);
 
   useLayoutEffect(() => {
-    const enteredHome = previousHash.current === null || projectIdFromHash(previousHash.current) !== null;
+    const wasDetailPage =
+      previousHash.current !== null &&
+      (projectIdFromHash(previousHash.current) !== null || entryRouteFromHash(previousHash.current) !== null);
+    const enteredHome = previousHash.current === null || wasDetailPage;
     previousHash.current = locationHash;
-    if (onProjectPage) {
+    if (onDetailPage) {
       window.scrollTo({ top: 0, behavior: 'instant' });
       document.getElementById('project-page-title')?.focus({ preventScroll: true });
     } else if (enteredHome && /^#[a-z]+$/.test(locationHash)) {
@@ -163,7 +173,7 @@ export function App() {
       const navHeight = document.querySelector('header')?.offsetHeight ?? 0;
       if (section) window.scrollTo({ top: window.scrollY + section.getBoundingClientRect().top - navHeight, behavior: 'instant' });
     }
-  }, [locationHash, onProjectPage, activeProject?.id]);
+  }, [locationHash, onDetailPage, activeProject?.id, activeHonor?.id, activePublication?.id]);
 
   const markDirty = useCallback(() => {
     setHasUnpublishedChanges(true);
@@ -314,8 +324,9 @@ export function App() {
   }, [profile.fonts]);
 
   useEffect(() => {
-    document.title = activeProject ? `${activeProject.title} | ${profile.name}` : `${profile.name} — ${profile.tagline}`;
-  }, [activeProject, profile.name, profile.tagline]);
+    const title = activeProject?.title ?? activeHonor?.title ?? activePublication?.title;
+    document.title = title ? `${title} | ${profile.name}` : `${profile.name} — ${profile.tagline}`;
+  }, [activeProject, activeHonor, activePublication, profile.name, profile.tagline]);
 
   useEffect(() => {
     try {
@@ -401,7 +412,7 @@ export function App() {
     <div className="paper-grain relative min-h-screen bg-[var(--bg)] text-[var(--text)]">
       {playHomeIntro && <KeynoteIntroCurtain monogram={profile.monogram} name={profile.name} tagline={profile.tagline} />}
       <ScrollProgressBar />
-      {!onProjectPage && <AmbientAurora />}
+      {!onDetailPage && <AmbientAurora />}
       <Navbar
         profile={profile}
         theme={theme}
@@ -445,6 +456,38 @@ export function App() {
             <ProjectPage key={activeProject.id} project={activeProject} projects={projects} author={profile.name} />
           ) : (
             <ProjectPageUnavailable loading={loadingPublishedSite} showProjects={visibility.projects} />
+          )
+        ) : onEntryPage ? (
+          activeHonor ? (
+            <EntryPage
+              key={activeHonor.id}
+              kicker={ENTRY_KIND_LABEL.honors}
+              meta={`${activeHonor.year} · ${activeHonor.distinction}`}
+              title={activeHonor.title}
+              subtitle={activeHonor.details}
+              page={activeHonor.page ?? { sections: [], links: [] }}
+              author={profile.name}
+              backHref={ENTRY_KIND_BACK_HREF.honors}
+              backLabel={ENTRY_KIND_BACK_LABEL.honors}
+            />
+          ) : activePublication ? (
+            <EntryPage
+              key={activePublication.id}
+              kicker={ENTRY_KIND_LABEL.publications}
+              meta={`${activePublication.indexLabel} · ${activePublication.year}`}
+              title={activePublication.title}
+              subtitle={activePublication.abstract}
+              page={activePublication.page ?? { sections: [], links: [] }}
+              author={profile.name}
+              backHref={ENTRY_KIND_BACK_HREF.publications}
+              backLabel={ENTRY_KIND_BACK_LABEL.publications}
+            />
+          ) : (
+            <EntryPageUnavailable
+              loading={loadingPublishedSite}
+              backHref={entryRoute ? ENTRY_KIND_BACK_HREF[entryRoute.kind] : '#top'}
+              backLabel={entryRoute ? ENTRY_KIND_BACK_LABEL[entryRoute.kind] : 'Back home'}
+            />
           )
         ) : (
           <>
