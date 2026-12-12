@@ -7,6 +7,7 @@ import {
   getProjectPage,
   getPublicHttpsUrl,
   getRecognitionLink,
+  hasInteractiveViewer,
   hasStarterModel,
   projectHref,
   resolveProjectLineage,
@@ -108,11 +109,17 @@ export function ProjectPageEditor({ project, projects, onChange, onSelectProject
           <EditorField label="Model source">
             <select className={inputClass} value={model.mode} onChange={(event) => changeMode(event.target.value as ProjectModelSettings['mode'])}>
               <option value="none">No model</option>
-              {hasStarterModel(project.id) && <option value="illustration">Built-in illustration</option>}
+              {hasInteractiveViewer(project.id) && <option value="interactive">Interactive viewer (open-case, explode, labels)</option>}
+              {hasStarterModel(project.id) && <option value="illustration">Built-in illustration (GLB)</option>}
               <option value="upload">Upload a GLB file</option>
               <option value="url">Use a public model link</option>
             </select>
           </EditorField>
+          {model.mode === 'interactive' && (
+            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+              The bespoke interactive viewer for this project. Includes the lid-open animation, exploded view, finish swatches and component labels.
+            </p>
+          )}
           {model.mode === 'illustration' && <p className="text-xs leading-relaxed text-[var(--text-secondary)]">The built-in model is illustrative, not a measured CAD file.</p>}
           {model.mode === 'upload' && (
             <>

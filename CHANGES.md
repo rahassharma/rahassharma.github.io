@@ -4,6 +4,10 @@ Everything in this project is already stitched together. No manual edits needed.
 
 ## TL;DR
 
+- **Admin panel** has a new **"Interactive viewer (open-case, explode, labels)"**
+  option in the project page editor's "Model source" dropdown. It only shows for
+  projects that have a bespoke HTML viewer (ASTRA currently). Picking it saves
+  `mode: 'interactive'` and the project page loads `/models/astra.html`.
 - **Project pages** (ASTRA): the project page now serves the full interactive
   HTML viewer (Open-case, Explode, labels, swatches) via
   `public/models/astra.html`.
@@ -50,9 +54,14 @@ interactive viewer on all three places.
 - `src/data/siteData.ts` — added three optional fields on `Publication`
   (`modelUrl`, `modelCaption`, `modelPoster`). Mirrors what `HonorItem`
   already carried.
-- `src/data/projectPages.ts` — in `getModelSource`, when a project is in
-  illustration mode the file served is now `astra.html` for ASTRA and
-  `{id}.glb` for the others. Two-line change, nothing else touched.
+- `src/data/projectPages.ts` — added `mode: 'interactive'` to
+  `ProjectModelSettings`, exported `hasInteractiveViewer(projectId)`, made
+  ASTRA's starter page default to `mode: 'interactive'`, and `getModelSource`
+  returns `/models/{id}.html` when the mode is `'interactive'` and the project
+  has one. All the other modes are unchanged.
+- `src/components/ProjectPageEditor.tsx` — the admin dropdown now lists
+  "Interactive viewer (open-case, explode, labels)" as an option for projects
+  that have one, with a one-line helper under the dropdown when selected.
 - `scripts/generate-project-models.mjs` — the `astra()` function now
   delegates to `buildAstraModel` from `scripts/astra-model.mjs`. Kavach
   and SoilSense functions are unchanged.

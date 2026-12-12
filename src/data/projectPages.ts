@@ -37,10 +37,17 @@ export interface ModelUpload {
 }
 
 export interface ProjectModelSettings {
-  mode: 'illustration' | 'upload' | 'url' | 'none';
+  mode: 'interactive' | 'illustration' | 'upload' | 'url' | 'none';
   url?: string;
   upload?: ModelUpload;
   caption?: string;
+}
+
+/** Projects that have a bespoke interactive HTML viewer under public/models/<id>.html. */
+const INTERACTIVE_VIEWERS = new Set<string>(['astra']);
+
+export function hasInteractiveViewer(projectId: string) {
+  return INTERACTIVE_VIEWERS.has(projectId);
 }
 
 export interface ProjectPageSettings {
@@ -51,7 +58,7 @@ export interface ProjectPageSettings {
 
 const STARTER_PAGES = new Map<string, ProjectPageSettings>([
   ['astra', {
-    model: { mode: 'illustration' },
+    model: { mode: 'interactive' },
     connections: [{
       id: 'astra-soilsense',
       projectId: 'soilsense',
@@ -183,19 +190,12 @@ export function getPublicHttpsUrl(value?: string) {
   }
 }
 
-// ASTRA has a bespoke interactive HTML viewer (open-case, explode, labels, swatches).
-// Any time ASTRA is in illustration mode, or has no explicit custom model, serve it.
-const ASTRA_HTML_VIEWER = 'astra.html';
-
 export function getModelSource(projectId: string, model: ProjectModelSettings) {
-  // ASTRA: default to the HTML viewer unless the user has explicitly uploaded
-  // or linked their own model. illustration/none both land on astra.html.
-  if (projectId === 'astra' && model.mode !== 'upload' && model.mode !== 'url') {
-    return `${import.meta.env.BASE_URL}models/${ASTRA_HTML_VIEWER}`;
+  if (model.mode === 'interactive' && hasInteractiveViewer(projectId)) {
+    return `${import.meta.env.BASE_URL}models/${projectId}.html`;
   }
   if (model.mode === 'illustration' && hasStarterModel(projectId)) {
-    const file = projectId === 'astra' ? ASTRA_HTML_VIEWER : `${projectId}.glb`;
-    return `${import.meta.env.BASE_URL}models/${file}`;
+    return `${import.meta.env.BASE_URL}models/${projectId}.glb`;
   }
   if (model.mode === 'upload' && model.upload?.dataUrl?.startsWith('data:model/gltf-binary;base64,')) {
     return model.upload.dataUrl;
