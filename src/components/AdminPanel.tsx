@@ -1085,6 +1085,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </Field>
                         <Field label="Role"><input value={selectedPub.role} onChange={(e) => patchPub(selectedPub.id, { role: e.target.value })} className={inputCls} /></Field>
                       </div>
+                      <Field label="Credential Meta (optional)"><input value={selectedPub.credentialMeta ?? ''} onChange={(e) => patchPub(selectedPub.id, { credentialMeta: e.target.value })} className={inputCls} placeholder="e.g. DOI: 10.1109/..., Paper ID: 2026-0458" /></Field>
                       <Field label="Abstract / Summary"><textarea rows={3} value={selectedPub.abstract} onChange={(e) => patchPub(selectedPub.id, { abstract: e.target.value })} className={`${inputCls} resize-none`} /></Field>
                       <Field label="Note (optional)"><textarea rows={2} value={selectedPub.note ?? ''} onChange={(e) => patchPub(selectedPub.id, { note: e.target.value })} className={`${inputCls} resize-none`} /></Field>
                       <Field label="Tags (comma-separated)"><input value={selectedPub.tags.join(', ')} onChange={(e) => patchPub(selectedPub.id, { tags: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} className={inputCls} /></Field>

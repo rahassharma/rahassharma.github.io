@@ -11,6 +11,9 @@ export interface EntryPageProps {
   title: string;
   /** Falls back to this when the detail page itself sets no subtitle. */
   subtitle?: string;
+  /** Optional credential line (DOI, application/registration ID, verification
+   *  code, …) — shown as a labeled "Credential" fact, same as a project's facts row. */
+  credential?: string;
   page: DetailPage;
   author: string;
   backHref: string;
@@ -19,7 +22,7 @@ export interface EntryPageProps {
 
 /** A dedicated detail page for a Honor or Publication entry — the same hero,
  *  typography and section rhythm as a project's dedicated page (project-page.css). */
-export function EntryPage({ kicker, meta, title, subtitle, page, author, backHref, backLabel }: EntryPageProps) {
+export function EntryPage({ kicker, meta, title, subtitle, credential, page, author, backHref, backLabel }: EntryPageProps) {
   const sections = (page.sections || []).filter((s) => s.heading.trim() || s.body.trim());
   const links = (page.links || []).filter((l) => l.label.trim() && l.url.trim());
   const subtitleText = page.subtitle?.trim() || subtitle;
@@ -41,6 +44,22 @@ export function EntryPage({ kicker, meta, title, subtitle, page, author, backHre
           </div>
         </div>
       </section>
+
+      {credential && (
+        <section className="project-section" aria-labelledby="entry-credential-title">
+          <div className="project-shell project-columns">
+            <ScrollReveal>
+              <p className="project-kicker">Credential</p>
+              <h2 id="entry-credential-title" className="project-title">Verification.</h2>
+            </ScrollReveal>
+            <ScrollReveal delay={70}>
+              <dl className="project-overview__facts">
+                <div><dt>Credential</dt><dd>{credential}</dd></div>
+              </dl>
+            </ScrollReveal>
+          </div>
+        </section>
+      )}
 
       {sections.map((section, index) => (
         <section

@@ -90,6 +90,10 @@ export interface Publication {
   /** Optional dedicated page — same design as a project page — for when this
    *  publication needs more room to explain than the card allows. */
   page?: DetailPage;
+  /** Optional credential line (e.g. a DOI, an acceptance ID, a verification
+   *  code) shown as a small badge on the card and a labeled "Credential" line
+   *  on the dedicated page — same concept honors already have. */
+  credentialMeta?: string;
 }
 
 export interface ProjectSpecBlock {

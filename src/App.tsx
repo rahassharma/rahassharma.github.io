@@ -465,6 +465,7 @@ export function App() {
               meta={`${activeHonor.year} · ${activeHonor.distinction}`}
               title={activeHonor.title}
               subtitle={activeHonor.details}
+              credential={activeHonor.credentialMeta}
               page={activeHonor.page ?? { sections: [], links: [] }}
               author={profile.name}
               backHref={ENTRY_KIND_BACK_HREF.honors}
@@ -477,6 +478,7 @@ export function App() {
               meta={`${activePublication.indexLabel} · ${activePublication.year}`}
               title={activePublication.title}
               subtitle={activePublication.abstract}
+              credential={activePublication.credentialMeta}
               page={activePublication.page ?? { sections: [], links: [] }}
               author={profile.name}
               backHref={ENTRY_KIND_BACK_HREF.publications}

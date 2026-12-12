@@ -67,6 +67,11 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
                         <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono-meta text-[11px] text-[var(--text-secondary)]">
                           {pub.role}
                         </span>
+                        {pub.credentialMeta && (
+                          <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono-meta text-[11px] text-[var(--text-secondary)]">
+                            {pub.credentialMeta}
+                          </span>
+                        )}
                       </div>
                       <span className="font-mono-meta text-xs text-[var(--text-muted)]">
                         {pub.year}
