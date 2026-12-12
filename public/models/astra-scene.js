@@ -79,6 +79,8 @@ export function buildAstraScene({ THREE, STLLoader }) {
   const matBoardBlack = new THREE.MeshStandardMaterial({ name: 'pcb-ec', color: 0x141518, roughness: 0.38 });
   const matBoardSoil = new THREE.MeshStandardMaterial({ name: 'pcb-soil', color: 0x1d4fa6, roughness: 0.38 });
   const matSilver = new THREE.MeshStandardMaterial({ name: 'metal-silver', color: 0xc9ccd1, metalness: 1.0, roughness: 0.28 });
+  const matESPLogo = new THREE.MeshStandardMaterial({ name: 'esp32-logo-plate', color: 0x9a9da3, metalness: 1, roughness: 0.5 });
+  const matBoardLogo = new THREE.MeshStandardMaterial({ name: 'arduino-logo-plate', color: 0xffffff, roughness: 0.4 });
   const matGold = new THREE.MeshStandardMaterial({ name: 'metal-gold', color: 0xe0b85a, metalness: 1.0, roughness: 0.25 });
   const matBrass = new THREE.MeshStandardMaterial({ name: 'metal-brass', color: 0xd2a94a, metalness: 1.0, roughness: 0.32 });
   const matIC = new THREE.MeshStandardMaterial({ name: 'ic-black', color: 0x0c0d0f, roughness: 0.4 });
@@ -131,6 +133,8 @@ export function buildAstraScene({ THREE, STLLoader }) {
     g.add(pcbBoard(W, D, matBoardBlue, 'arduino_pcb'));
     const esp = idx(bx(16, 3.1, 14, matSilver), 'esp32_s3');
     esp.position.set(-18, 1.6 + 1.55, -D/2 + 10); g.add(esp);
+    const espLogo = bx(12, 0.05, 9, matESPLogo);
+    espLogo.position.set(-18, 1.6 + 3.13, -D/2 + 10); g.add(espLogo);
     const mcu = bx(10, 1.4, 10, matIC); mcu.name = 'ra4m1';
     mcu.position.set(-2, 1.6 + 0.7, -3); g.add(mcu);
     const usb = idx(bx(9, 3.5, 7.4, matSilver), 'usb_c');
@@ -144,6 +148,8 @@ export function buildAstraScene({ THREE, STLLoader }) {
     [D/2 - 14, D/2 - 17, D/2 - 20].forEach((z) => {
       const led = bx(1.6, 0.6, 0.8, matLED); led.position.set(W/2 - 12, 1.9, z); g.add(led);
     });
+    const boardLogo = bx(5, 0.05, 3, matBoardLogo);
+    boardLogo.position.set(10, 1.65, 8); g.add(boardLogo);
     return g;
   }
   function buildECSensor() {
