@@ -166,6 +166,19 @@
       buildAstraScene({ THREE, STLLoader });
     scene.add(modelGroup);
 
+    // The model is built in real-world millimetres (~290mm across). Fit it to the
+    // viewer's render scale and recenter it at the origin so the camera/lighting
+    // rig (tuned for a ~2.4-unit object) frames it correctly instead of sitting
+    // deep inside an object roughly two orders of magnitude larger than expected.
+    const fitBox = new THREE.Box3().setFromObject(modelGroup);
+    const fitSize = fitBox.getSize(new THREE.Vector3());
+    const fitCenter = fitBox.getCenter(new THREE.Vector3());
+    const MODEL_TARGET_SIZE = 2.4;
+    const MODEL_SCALE = MODEL_TARGET_SIZE / Math.max(fitSize.x, fitSize.y, fitSize.z);
+    modelGroup.scale.setScalar(MODEL_SCALE);
+    modelGroup.position.set(-fitCenter.x * MODEL_SCALE, -fitCenter.y * MODEL_SCALE, -fitCenter.z * MODEL_SCALE);
+    floor.position.y = (fitBox.min.y - fitCenter.y) * MODEL_SCALE - 0.003;
+
     // Make all meshes cast/receive shadows
     modelGroup.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
 
@@ -215,7 +228,9 @@
     // --- Animation state ---
     const state = { open: false, explode: false, openT: 0, explodeT: 0 };
     const ease = (t) => t * t * (3 - 2 * t);
-    const LID_OPEN_Y = 1.14, LID_EXPLODE_Y = 1.80, BASE_EXPLODE_Y = -0.216, INT_EXPLODE_Y = 0.312;
+    // These are in the model's native millimetres; modelGroup's own scale (set
+    // above when fitting the model) converts them to the right on-screen distance.
+    const LID_OPEN_Y = 55, LID_EXPLODE_Y = 95, BASE_EXPLODE_Y = -30, INT_EXPLODE_Y = 42;
 
     function update(dt) {
       const k = 1 - Math.pow(0.0009, dt);
