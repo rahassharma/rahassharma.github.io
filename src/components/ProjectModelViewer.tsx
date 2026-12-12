@@ -50,12 +50,12 @@ function HtmlModelViewer({ src, title, poster, enabled, onEnable, illustrative, 
   const [loaded, setLoaded] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const resetView = () => {
-    const win = iframeRef.current?.contentWindow;
-    if (!win) return;
-    // Reload the iframe to reset camera/state.
-    const url = iframeRef.current!.src;
-    iframeRef.current!.src = 'about:blank';
-    requestAnimationFrame(() => { iframeRef.current!.src = url; setLoaded(false); });
+    const frame = iframeRef.current;
+    if (!frame) return;
+    // Reload the iframe to reset camera / state.
+    const url = frame.src;
+    frame.src = 'about:blank';
+    requestAnimationFrame(() => { frame.src = url; setLoaded(false); });
   };
   return (
     <figure className="project-model">
