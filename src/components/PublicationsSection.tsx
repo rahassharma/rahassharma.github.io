@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, BookMarked, Box, ChevronDown, FileText, Info } from 'lucide-react';
 import { Publication } from '../data/siteData';
-import { entryHref, hasDetailPage } from '../data/entryPages';
+import { entryHref, getDetailPage } from '../data/entryPages';
+import { getEntryModel } from '../data/entryModels';
 import { Scroll3DStage, ScrollReveal, TiltCard } from './AppleMotion';
 import { ProjectModelViewer } from './ProjectModelViewer';
 
@@ -42,9 +43,15 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
       <div className="mt-12 space-y-6">
         {publications.map((pub, idx) => {
           const isBibOpen = openBibtexId === pub.id;
-          const hasModel = !!pub.modelUrl?.trim();
+          const detailPage = getDetailPage(pub.page);
+          // A hardcoded record-level modelUrl (the bespoke ASTRA viewer) wins;
+          // otherwise fall back to the admin-configurable "3D exhibit" picker.
+          const configuredModel = getEntryModel('publications', detailPage.model);
+          const modelSrc = pub.modelUrl?.trim() || configuredModel.src;
+          const modelCaption = pub.modelUrl?.trim() ? pub.modelCaption : configuredModel.caption;
+          const hasModel = !!modelSrc;
           const isModelOpen = openModelId === pub.id;
-          const hasFullPage = hasDetailPage(pub.page);
+          const hasFullPage = detailPage.enabled;
 
           return (
             <Scroll3DStage key={pub.id} intensity={0.85}>
@@ -164,13 +171,13 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
                     {hasModel && isModelOpen && (
                       <div id={`pub-model-${pub.id}`} className="mt-4">
                         <ProjectModelViewer
-                          src={pub.modelUrl!}
+                          src={modelSrc!}
                           title={pub.title}
                           poster={pub.modelPoster || ''}
                           enabled={!!enabledModels[pub.id]}
                           onEnable={() => setEnabledModels((prev) => ({ ...prev, [pub.id]: true }))}
                           illustrative
-                          caption={pub.modelCaption}
+                          caption={modelCaption}
                         />
                       </div>
                     )}

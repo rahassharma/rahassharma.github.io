@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, Award, Box, ChevronDown } from 'lucide-react';
 import { HonorItem } from '../data/siteData';
-import { entryHref, hasDetailPage } from '../data/entryPages';
+import { entryHref, getDetailPage } from '../data/entryPages';
+import { getEntryModel } from '../data/entryModels';
 import { ScrollReveal } from './AppleMotion';
 import { ProjectModelViewer } from './ProjectModelViewer';
 
@@ -13,8 +14,14 @@ interface HonorsSectionProps {
 const HonorRow: React.FC<{ honor: HonorItem; index: number }> = ({ honor, index }) => {
   const [expanded, setExpanded] = useState(false);
   const [modelEnabled, setModelEnabled] = useState(false);
-  const hasModel = !!honor.modelUrl?.trim();
-  const hasFullPage = hasDetailPage(honor.page);
+  const detailPage = getDetailPage(honor.page);
+  // A hardcoded record-level modelUrl (the bespoke ASTRA viewer) wins; otherwise
+  // fall back to the admin-configurable "3D exhibit" picker on the detail page.
+  const configuredModel = getEntryModel('honors', detailPage.model);
+  const modelSrc = honor.modelUrl?.trim() || configuredModel.src;
+  const modelCaption = honor.modelUrl?.trim() ? honor.modelCaption : configuredModel.caption;
+  const hasModel = !!modelSrc;
+  const hasFullPage = detailPage.enabled;
 
   return (
     <ScrollReveal variant="up" delay={index * 90}>
@@ -83,13 +90,13 @@ const HonorRow: React.FC<{ honor: HonorItem; index: number }> = ({ honor, index 
             className="md:col-span-12 mt-4"
           >
             <ProjectModelViewer
-              src={honor.modelUrl!}
+              src={modelSrc!}
               title={honor.title}
               poster={honor.modelPoster || ''}
               enabled={modelEnabled}
               onEnable={() => setModelEnabled(true)}
               illustrative
-              caption={honor.modelCaption}
+              caption={modelCaption}
             />
           </div>
         )}

@@ -48,6 +48,18 @@ export interface DetailPageLink {
   url: string;
 }
 
+/** How a Honor or Publication's dedicated page shows an interactive 3D model —
+ *  same mechanism as a project's model, minus the authored-JS-scene mode
+ *  (that needs a bespoke Three.js renderer rather than the shared GLB viewer). */
+export type EntryModelMode = 'none' | 'illustration' | 'upload' | 'url';
+
+export interface EntryModelSettings {
+  mode: EntryModelMode;
+  url?: string;
+  upload?: { name: string; dataUrl: string };
+  caption?: string;
+}
+
 /**
  * An optional, dedicated full page for a Honor or Publication entry — used when
  * the compact list row isn't enough room to explain something properly. Rendered
@@ -55,15 +67,15 @@ export interface DetailPageLink {
  * project's dedicated page, via the shared `project-page` styles.
  */
 export interface DetailPage {
-  /** Overrides the list row's own one-line description in the page hero, if set. */
-  subtitle?: string;
-  /** Optional full-bleed hero image (any URL / data:URL). */
-  heroImage?: string;
-  heroImageAlt?: string;
+  /** Whether the dedicated page (and its "View full page" link) is turned on.
+   *  The row summary on the home page is unaffected either way. */
+  enabled: boolean;
   sections: DetailPageSection[];
+  /** Documents & official links: HTTPS URLs, or #publications/#honors/#projects. */
   links: DetailPageLink[];
   /** IDs of Projects to show as "Connected projects" at the bottom of the page. */
   relatedProjectIds: string[];
+  model?: EntryModelSettings;
 }
 
 export interface Publication {

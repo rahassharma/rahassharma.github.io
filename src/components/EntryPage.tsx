@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Award, BookMarked, Box, Download, FileText } from 'lucide-react';
 import type { HonorItem, Project, Publication } from '../data/siteData';
-import { getEntryResourceUrl, type EntryKind } from '../data/entryPages';
+import { getDetailPage, getEntryResourceUrl, type EntryKind } from '../data/entryPages';
+import { getEntryModel } from '../data/entryModels';
 import { projectHref } from '../data/projectPages';
 import { ScrollReveal } from './AppleMotion';
 import { ProjectModelViewer } from './ProjectModelViewer';
@@ -17,7 +18,7 @@ export interface EntryPageProps {
   backLabel: string;
 }
 
-function isPublication(kind: EntryKind, record: Publication | HonorItem): record is Publication {
+function isPublication(kind: EntryKind, _record: Publication | HonorItem): _record is Publication {
   return kind === 'publications';
 }
 
@@ -27,11 +28,15 @@ function isPublication(kind: EntryKind, record: Publication | HonorItem): record
 export function EntryPage({ kind, record, projects, author, backHref, backLabel }: EntryPageProps) {
   const paper = isPublication(kind, record) ? record : null;
   const honor = !paper ? (record as HonorItem) : null;
-  const page = record.page;
-  const sections = (page?.sections || []).filter((s) => s.heading.trim() || s.body.trim());
-  const resources = (page?.links || []).filter((l) => l.label.trim() && l.url.trim());
-  const relatedProjects = projects.filter(({ id }) => (page?.relatedProjectIds || []).includes(id));
-  const modelUrl = record.modelUrl?.trim();
+  const page = getDetailPage(record.page);
+  const sections = page.sections.filter((s) => s.heading.trim() || s.body.trim());
+  const resources = page.links.filter((l) => l.label.trim() && l.url.trim());
+  const relatedProjects = projects.filter(({ id }) => page.relatedProjectIds.includes(id));
+  // A hardcoded record-level modelUrl (the bespoke ASTRA viewer) wins; otherwise
+  // fall back to the admin-configurable "3D exhibit" picker on the detail page.
+  const configuredModel = getEntryModel(kind, page.model);
+  const modelUrl = record.modelUrl?.trim() || configuredModel.src;
+  const modelCaption = record.modelUrl?.trim() ? record.modelCaption : configuredModel.caption;
   const hasModel = !!modelUrl;
   const exhibitRef = useRef<HTMLElement>(null);
   const [modelEnabled, setModelEnabled] = useState(false);
@@ -81,9 +86,6 @@ export function EntryPage({ kind, record, projects, author, backHref, backLabel 
                 <BookMarked size={17} aria-hidden="true" />
                 <span>{paper.venue}{paper.location ? ` · ${paper.location}` : ''}</span>
               </p>
-            )}
-            {page?.subtitle?.trim() && (
-              <p className="record-hero__venue"><span>{page.subtitle}</span></p>
             )}
             {hasModel && (
               <div className="record-hero__actions">
@@ -143,7 +145,7 @@ export function EntryPage({ kind, record, projects, author, backHref, backLabel 
                 enabled={modelEnabled}
                 onEnable={() => setModelEnabled(true)}
                 illustrative
-                caption={record.modelCaption}
+                caption={modelCaption}
               />
             </div>
           </div>

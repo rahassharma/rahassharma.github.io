@@ -34,17 +34,41 @@ export function entryRouteFromHash(hash: string): { kind: EntryKind; id: string 
   }
 }
 
-/** True when a detail page has enough real content to be worth a dedicated page. */
-export function hasDetailPage(page?: DetailPage): page is DetailPage {
+/** True when a page has enough real content to be worth a dedicated page on
+ *  its own — used only to pick a sensible default for data saved before the
+ *  "Enable dedicated full page" checkbox existed (see {@link getDetailPage}). */
+function hasLegacyContent(page?: DetailPage): boolean {
   if (!page) return false;
   const hasSection = (page.sections || []).some((s) => s.heading.trim() || s.body.trim());
   const hasLink = (page.links || []).some((l) => l.label.trim() && l.url.trim());
   const hasRelated = (page.relatedProjectIds || []).length > 0;
-  return hasSection || hasLink || hasRelated || !!page.subtitle?.trim() || !!page.heroImage?.trim();
+  return hasSection || hasLink || hasRelated;
+}
+
+/**
+ * Normalizes a possibly-partial/legacy stored DetailPage into a complete one —
+ * every array present, `model` present, and `enabled` resolved. This is the
+ * single place that guards against a page saved by an older editor version (or
+ * a malformed cloud-sync payload that strips empty arrays before persisting)
+ * being missing keys entirely, so `.length`/`.map` elsewhere never throws.
+ *
+ * Back-compat: a stored page with no `enabled` flag yet (saved before this
+ * checkbox existed) defaults to enabled exactly when it already had real
+ * content, so existing honors/publications that already show "View full page"
+ * keep doing so without any manual migration.
+ */
+export function getDetailPage(page?: DetailPage): DetailPage {
+  return {
+    enabled: page?.enabled ?? hasLegacyContent(page),
+    sections: page?.sections ?? [],
+    links: page?.links ?? [],
+    relatedProjectIds: page?.relatedProjectIds ?? [],
+    model: page?.model ?? { mode: 'none' },
+  };
 }
 
 export function emptyDetailPage(): DetailPage {
-  return { subtitle: '', heroImage: '', heroImageAlt: '', sections: [], links: [], relatedProjectIds: [] };
+  return { enabled: false, sections: [], links: [], relatedProjectIds: [], model: { mode: 'none' } };
 }
 
 function randomId(prefix: string) {

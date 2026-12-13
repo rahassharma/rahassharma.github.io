@@ -1,36 +1,37 @@
-import type { ReactNode } from 'react';
-import { ArrowUpRight, Plus, Trash2 } from 'lucide-react';
+import { cloneElement, useId, type ReactElement } from 'react';
+import { ArrowUpRight, ChevronDown, Plus, Trash2 } from 'lucide-react';
 import type { DetailPage, Project } from '../data/siteData';
 import {
-  emptyDetailPage,
   entryHref,
+  getDetailPage,
   getEntryResourceUrl,
-  hasDetailPage,
   newDetailPageLink,
   newDetailPageSection,
 } from '../data/entryPages';
 import type { EntryKind } from '../data/entryPages';
+import { EntryModelEditor } from './EntryModelEditor';
 
 const inputCls =
-  'w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none';
-const labelCls = 'block font-mono-meta text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]';
+  'min-w-0 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none';
+const addCls =
+  'inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full border border-[var(--border-strong)] px-3 py-1 text-xs hover:border-[var(--accent)]';
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, children }: { label: string; children: ReactElement<{ id?: string }> }) {
+  const id = useId();
   return (
-    <div>
-      <label className={labelCls}>{label}</label>
-      <div className="mt-1.5">{children}</div>
+    <div className="min-w-0 space-y-1.5">
+      <label htmlFor={id} className="block text-xs font-medium text-[var(--text-secondary)]">{label}</label>
+      {cloneElement(children, { id })}
     </div>
   );
 }
 
 /**
  * Admin editor for a Honor or Publication's optional dedicated detail page —
- * the same underlying content model as the project page editor, trimmed down
- * to what a honor/publication actually needs: an optional hero image, a
- * subtitle, free-form sections, a validated "Documents & official links"
- * list (HTTPS, or #publications / #honors / #projects section anchors —
- * same mechanism as a project's own recognition links), and related projects.
+ * ported from the reference design's RecordPageEditor so the mechanism (an
+ * "Optional full page settings" panel with an enable checkbox, a 3D exhibit
+ * picker, free-form detail sections, related projects, and validated
+ * documents/official links) matches 1:1.
  */
 export function EntryPageEditor({
   kind,
@@ -45,236 +46,157 @@ export function EntryPageEditor({
   entryLabel: string;
   page?: DetailPage;
   projects: Project[];
-  onChange: (page: DetailPage | undefined) => void;
+  onChange: (page: DetailPage) => void;
 }) {
-  const active = hasDetailPage(page);
-  // Defensive: a page saved by an older version of this editor (or a malformed
-  // cloud-sync payload) may be missing sections/links/relatedProjectIds
-  // entirely. Always normalize to real arrays so .length/.map never throws.
-  const value: DetailPage = {
-    ...emptyDetailPage(),
-    ...page,
-    sections: page?.sections ?? [],
-    links: page?.links ?? [],
-    relatedProjectIds: page?.relatedProjectIds ?? [],
-  };
-
+  const enabledId = useId();
+  const label = entryLabel.toLowerCase();
+  // Defensive: a page saved by an older editor version (or a malformed
+  // cloud-sync payload) may be missing keys entirely. getDetailPage always
+  // returns real arrays so .length/.map never throws.
+  const value = getDetailPage(page);
   const patch = (partial: Partial<DetailPage>) => onChange({ ...value, ...partial });
-  const relatedIds = value.relatedProjectIds;
-  const toggleRelated = (id: string) =>
-    patch({ relatedProjectIds: relatedIds.includes(id) ? relatedIds.filter((x) => x !== id) : [...relatedIds, id] });
+
+  function updateSection(id: string, field: 'heading' | 'body', text: string) {
+    patch({ sections: value.sections.map((s) => (s.id === id ? { ...s, [field]: text } : s)) });
+  }
+
+  function updateLink(id: string, field: 'label' | 'url', text: string) {
+    patch({ links: value.links.map((l) => (l.id === id ? { ...l, [field]: text } : l)) });
+  }
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className={labelCls}>Full page (optional)</p>
-          <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
-            Gives this {entryLabel.toLowerCase()} its own dedicated page — same design as a project page —
-            for when the list row isn't enough room to explain it properly.
+    <details className="group/entry-settings rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-medium [&::-webkit-details-marker]:hidden">
+        <span>Optional full page settings</span>
+        <ChevronDown size={17} className="text-[var(--text-muted)] transition-transform group-open/entry-settings:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="space-y-6 border-t border-[var(--border)] p-4">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5">
+            <input
+              id={enabledId}
+              type="checkbox"
+              checked={value.enabled}
+              onChange={(e) => patch({ enabled: e.target.checked })}
+              className="h-4 w-4 accent-[var(--accent)]"
+            />
+            <label htmlFor={enabledId} className="text-sm font-medium">Enable dedicated full page</label>
+          </div>
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+            The existing {label} summary remains on the home page. Turn this off to remove its full-page link and route.
           </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {active && (
+          {value.enabled && (
             <a
               href={entryHref(kind, entryId)}
-              className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent)] hover:underline"
             >
-              Preview <ArrowUpRight className="h-3 w-3" />
+              Preview {label} page <ArrowUpRight size={15} aria-hidden="true" />
             </a>
           )}
-          {page ? (
-            <button
-              type="button"
-              onClick={() => onChange(undefined)}
-              className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)] hover:border-red-300 hover:text-red-600 cursor-pointer"
-            >
-              <Trash2 className="h-3 w-3" /> Remove page
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onChange(emptyDetailPage())}
-              className="inline-flex items-center gap-1 rounded-full bg-[var(--text)] px-2.5 py-1 text-[11px] font-medium text-[var(--bg)] hover:opacity-90 cursor-pointer"
-            >
-              <Plus className="h-3 w-3" /> Add full page
-            </button>
-          )}
         </div>
-      </div>
 
-      {page && (
-        <div className="mt-4 space-y-3.5 border-t border-[var(--border)] pt-3.5">
-          <Field label="Subtitle (optional — shown under the title in the hero)">
-            <input
-              value={value.subtitle ?? ''}
-              onChange={(e) => patch({ subtitle: e.target.value })}
-              className={inputCls}
-              placeholder="A one-line summary for the page hero"
-            />
-          </Field>
+        <EntryModelEditor kind={kind} model={value.model} onChange={(model) => patch({ model })} />
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Hero image URL (optional)">
-              <input
-                value={value.heroImage ?? ''}
-                onChange={(e) => patch({ heroImage: e.target.value })}
-                className={inputCls}
-                placeholder="/images/… or https://…"
-              />
-            </Field>
-            <Field label="Hero image alt text">
-              <input
-                value={value.heroImageAlt ?? ''}
-                onChange={(e) => patch({ heroImageAlt: e.target.value })}
-                className={inputCls}
-                placeholder="Describe the image"
-              />
-            </Field>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between">
-              <p className={labelCls}>Sections ({value.sections.length})</p>
-              <button
-                type="button"
-                onClick={() => patch({ sections: [...value.sections, newDetailPageSection()] })}
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium cursor-pointer hover:border-[var(--accent)]"
-              >
-                <Plus className="h-3 w-3" /> Add section
-              </button>
-            </div>
-            <div className="mt-2.5 space-y-2.5">
-              {value.sections.map((section, i) => (
-                <div key={section.id} className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono-meta text-[10px] text-[var(--accent)]">
-                      SECTION {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => patch({ sections: value.sections.filter((_, x) => x !== i) })}
-                      className="text-[var(--text-muted)] hover:text-red-600 cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                  <input
-                    value={section.heading}
-                    onChange={(e) => {
-                      const next = [...value.sections];
-                      next[i] = { ...next[i], heading: e.target.value };
-                      patch({ sections: next });
-                    }}
-                    className={`${inputCls} mt-2`}
-                    placeholder="Section heading, e.g. Why this matters"
-                  />
-                  <textarea
-                    rows={4}
-                    value={section.body}
-                    onChange={(e) => {
-                      const next = [...value.sections];
-                      next[i] = { ...next[i], body: e.target.value };
-                      patch({ sections: next });
-                    }}
-                    className={`${inputCls} mt-2 resize-none`}
-                    placeholder="Section body text"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between">
-              <p className={labelCls}>Documents &amp; official links ({value.links.length})</p>
-              <button
-                type="button"
-                onClick={() => patch({ links: [...value.links, newDetailPageLink()] })}
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium cursor-pointer hover:border-[var(--accent)]"
-              >
-                <Plus className="h-3 w-3" /> Add document link
-              </button>
-            </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
-              Optional HTTPS links to a paper, poster, certificate, or official record. Internal #publications, #honors, and #projects links also work.
-            </p>
-            <div className="mt-2.5 space-y-2.5">
-              {value.links.map((link, i) => (
-                <div key={link.id} className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono-meta text-[10px] text-[var(--accent)]">
-                      LINK {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => patch({ links: value.links.filter((_, x) => x !== i) })}
-                      className="text-[var(--text-muted)] hover:text-red-600 cursor-pointer"
-                      aria-label="Remove link"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                  <input
-                    value={link.label}
-                    onChange={(e) => {
-                      const next = [...value.links];
-                      next[i] = { ...next[i], label: e.target.value };
-                      patch({ links: next });
-                    }}
-                    className={`${inputCls} mt-2`}
-                    placeholder="Resource label, e.g. Paper PDF, certificate, or official record"
-                  />
-                  <input
-                    value={link.url}
-                    onChange={(e) => {
-                      const next = [...value.links];
-                      next[i] = { ...next[i], url: e.target.value };
-                      patch({ links: next });
-                    }}
-                    className={`${inputCls} mt-2`}
-                    placeholder="https://… or #publications"
-                  />
-                  {link.url.trim() && !getEntryResourceUrl(link.url) && (
-                    <p className="mt-1.5 text-[11px] text-red-600">
-                      Use a valid HTTPS URL, or #publications / #honors / #projects.
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {projects.length > 0 && (
-            <div>
-              <p className={labelCls}>Related projects ({relatedIds.length})</p>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
-                Link this {entryLabel.toLowerCase()} to project pages where relevant — shown as a "Connected projects" list at the bottom of the page.
-              </p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {projects.map((project) => {
-                  const checked = relatedIds.includes(project.id);
-                  return (
-                    <button
-                      key={project.id}
-                      type="button"
-                      onClick={() => toggleRelated(project.id)}
-                      aria-pressed={checked}
-                      className={`rounded-full border px-3 py-1.5 text-[11px] font-medium cursor-pointer transition-colors ${
-                        checked
-                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                          : 'border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
-                      }`}
-                    >
-                      {project.title}
-                    </button>
-                  );
-                })}
+        <fieldset className="space-y-3 border-t border-[var(--border)] pt-3">
+          <legend className="pr-2 text-sm font-semibold">Additional detail sections</legend>
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+            Optional. Add methods, background, milestones, evidence, or other notes without changing the original summary.
+          </p>
+          {value.sections.map((section, index) => (
+            <div key={section.id} className="space-y-2 rounded-lg border border-[var(--border)] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium">Section {index + 1}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove detail section ${index + 1}`}
+                  onClick={() => patch({ sections: value.sections.filter(({ id }) => id !== section.id) })}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] text-[var(--text-secondary)] hover:text-red-600 cursor-pointer"
+                >
+                  <Trash2 size={14} />
+                </button>
               </div>
+              <Field label="Section title">
+                <input className={inputCls} value={section.heading} onChange={(e) => updateSection(section.id, 'heading', e.target.value)} />
+              </Field>
+              <Field label="Section body">
+                <textarea rows={4} className={inputCls} value={section.body} onChange={(e) => updateSection(section.id, 'body', e.target.value)} />
+              </Field>
             </div>
+          ))}
+          <button type="button" className={addCls} onClick={() => patch({ sections: [...value.sections, newDetailPageSection()] })}>
+            <Plus size={14} aria-hidden="true" /> Add detail section
+          </button>
+        </fieldset>
+
+        <fieldset className="space-y-3 border-t border-[var(--border)] pt-3">
+          <legend className="pr-2 text-sm font-semibold">Related projects</legend>
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">Link this {label} to project pages where relevant.</p>
+          {projects.length > 0 ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {projects.map((project) => {
+                const checkboxId = `related-${entryId}-${project.id}`;
+                const checked = value.relatedProjectIds.includes(project.id);
+                return (
+                  <label key={project.id} htmlFor={checkboxId} className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm">
+                    <input
+                      id={checkboxId}
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        patch({
+                          relatedProjectIds: checked
+                            ? value.relatedProjectIds.filter((id) => id !== project.id)
+                            : [...value.relatedProjectIds, project.id],
+                        })
+                      }
+                      className="h-4 w-4 accent-[var(--accent)]"
+                    />
+                    <span>{project.title}</span>
+                  </label>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-[var(--text-secondary)]">Add a project first to create a related-work link.</p>
           )}
-        </div>
-      )}
-    </div>
+        </fieldset>
+
+        <fieldset className="space-y-3 border-t border-[var(--border)] pt-3">
+          <legend className="pr-2 text-sm font-semibold">Documents &amp; official links</legend>
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+            Optional HTTPS links to a paper, poster, certificate, or official record. Internal #publications, #honors, and #projects links also work.
+          </p>
+          {value.links.map((link, index) => (
+            <div key={link.id} className="space-y-2 rounded-lg border border-[var(--border)] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium">Link {index + 1}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove resource ${index + 1}`}
+                  onClick={() => patch({ links: value.links.filter(({ id }) => id !== link.id) })}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] text-[var(--text-secondary)] hover:text-red-600 cursor-pointer"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+              <Field label="Resource label">
+                <input className={inputCls} placeholder="Paper PDF, certificate, or official record" value={link.label} onChange={(e) => updateLink(link.id, 'label', e.target.value)} />
+              </Field>
+              <Field label="Resource URL">
+                <input className={inputCls} placeholder="https://… or #publications" value={link.url} onChange={(e) => updateLink(link.id, 'url', e.target.value)} />
+              </Field>
+              {link.url && !getEntryResourceUrl(link.url) && (
+                <p role="status" className="text-xs text-red-600">Use a valid HTTPS URL or an allowed section link.</p>
+              )}
+            </div>
+          ))}
+          <button type="button" className={addCls} onClick={() => patch({ links: [...value.links, newDetailPageLink()] })}>
+            <Plus size={14} aria-hidden="true" /> Add document link
+          </button>
+        </fieldset>
+      </div>
+    </details>
   );
 }

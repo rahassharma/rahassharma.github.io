@@ -1067,6 +1067,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   {selectedPub ? (
                     <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 p-4 sm:p-5">
                       <h3 className="font-serif-display text-xl text-[var(--text)]">Edit Publication</h3>
+                      <EntryPageEditor
+                        kind="publications"
+                        entryId={selectedPub.id}
+                        entryLabel="Publication"
+                        page={selectedPub.page}
+                        projects={projects}
+                        onChange={(page) => patchPub(selectedPub.id, { page })}
+                      />
                       <div className="grid grid-cols-2 gap-3">
                         <Field label="Index Label"><input value={selectedPub.indexLabel} onChange={(e) => patchPub(selectedPub.id, { indexLabel: e.target.value })} className={inputCls} /></Field>
                         <Field label="Year"><input value={selectedPub.year} onChange={(e) => patchPub(selectedPub.id, { year: e.target.value })} className={inputCls} /></Field>
@@ -1090,14 +1098,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <Field label="Note (optional)"><textarea rows={2} value={selectedPub.note ?? ''} onChange={(e) => patchPub(selectedPub.id, { note: e.target.value })} className={`${inputCls} resize-none`} /></Field>
                       <Field label="Tags (comma-separated)"><input value={selectedPub.tags.join(', ')} onChange={(e) => patchPub(selectedPub.id, { tags: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} className={inputCls} /></Field>
                       <Field label="BibTeX"><textarea rows={6} value={selectedPub.bibtex} onChange={(e) => patchPub(selectedPub.id, { bibtex: e.target.value })} className={`${inputCls} resize-none font-mono-meta !text-xs`} /></Field>
-                      <EntryPageEditor
-                        kind="publications"
-                        entryId={selectedPub.id}
-                        entryLabel="Publication"
-                        page={selectedPub.page}
-                        projects={projects}
-                        onChange={(page) => patchPub(selectedPub.id, { page })}
-                      />
                     </div>
                   ) : (
                     <p className="text-sm text-[var(--text-muted)]">No publications yet. Click New to add one.</p>
@@ -1307,6 +1307,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   {selectedHonor ? (
                     <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 p-4 sm:p-5">
                       <h3 className="font-serif-display text-xl text-[var(--text)]">Edit Honor</h3>
+                      <EntryPageEditor
+                        kind="honors"
+                        entryId={selectedHonor.id}
+                        entryLabel="Honor"
+                        page={selectedHonor.page}
+                        projects={projects}
+                        onChange={(page) => patchHonor(selectedHonor.id, { page })}
+                      />
                       <div className="grid grid-cols-2 gap-3">
                         <Field label="Year"><input value={selectedHonor.year} onChange={(e) => patchHonor(selectedHonor.id, { year: e.target.value })} className={inputCls} /></Field>
                         <Field label="Distinction Badge"><input value={selectedHonor.distinction} onChange={(e) => patchHonor(selectedHonor.id, { distinction: e.target.value })} className={inputCls} placeholder="e.g. Applicant, Winner" /></Field>
@@ -1317,14 +1325,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <Field label="Credential Meta (optional)"><input value={selectedHonor.credentialMeta ?? ''} onChange={(e) => patchHonor(selectedHonor.id, { credentialMeta: e.target.value })} className={inputCls} placeholder="e.g. Application ID: 5056981" /></Field>
                       </div>
                       <Field label="Details"><textarea rows={4} value={selectedHonor.details} onChange={(e) => patchHonor(selectedHonor.id, { details: e.target.value })} className={`${inputCls} resize-none`} /></Field>
-                      <EntryPageEditor
-                        kind="honors"
-                        entryId={selectedHonor.id}
-                        entryLabel="Honor"
-                        page={selectedHonor.page}
-                        projects={projects}
-                        onChange={(page) => patchHonor(selectedHonor.id, { page })}
-                      />
                     </div>
                   ) : (
                     <p className="text-sm text-[var(--text-muted)]">No honors yet. Click New to add one.</p>
