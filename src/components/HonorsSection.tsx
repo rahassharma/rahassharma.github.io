@@ -73,7 +73,7 @@ const HonorRow: React.FC<{ honor: HonorItem; index: number }> = ({ honor, index 
               href={entryHref('honors', honor.id)}
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono-meta text-[11px] font-medium text-[var(--text)] transition-all duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
             >
-              Full story <ArrowUpRight className="h-3 w-3" />
+              View honor <ArrowUpRight className="h-3 w-3" />
             </a>
           )}
           {detailPage.certificate && (
