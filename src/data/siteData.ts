@@ -60,6 +60,26 @@ export interface EntryModelSettings {
   caption?: string;
 }
 
+/** An uploaded certificate/credential document (read as a data: URL — see
+ *  utils/pdfUpload.ts). Shown as a "View certificate" link wherever it's set. */
+export interface CertificateFile {
+  name: string;
+  dataUrl: string;
+}
+
+/**
+ * One stage of a multi-level honor/competition (e.g. School → Zonal → State →
+ * National), each with its own label and — since the same competition can issue
+ * a distinct certificate per level reached — its own certificate upload. Each
+ * level's label also shows as its own badge on the home page row, alongside the
+ * entry's main distinction badge.
+ */
+export interface LevelEntry {
+  id: string;
+  label: string;
+  certificate?: CertificateFile;
+}
+
 /**
  * An optional, dedicated full page for a Honor or Publication entry — used when
  * the compact list row isn't enough room to explain something properly. Rendered
@@ -76,6 +96,12 @@ export interface DetailPage {
   /** IDs of Projects to show as "Connected projects" at the bottom of the page. */
   relatedProjectIds: string[];
   model?: EntryModelSettings;
+  /** The main uploaded certificate/credential for this entry (e.g. a single-level
+   *  honor's award letter, or a paper's participation certificate). */
+  certificate?: CertificateFile;
+  /** Distinct levels reached within the same competition/honor, each with its
+   *  own badge and optional certificate. See {@link LevelEntry}. */
+  levels: LevelEntry[];
 }
 
 export interface Publication {

@@ -1,4 +1,4 @@
-import type { DetailPage, DetailPageLink, DetailPageSection } from './siteData';
+import type { DetailPage, DetailPageLink, DetailPageSection, LevelEntry } from './siteData';
 import { getPublicHttpsUrl } from './projectPages';
 
 /** The two list sections that can carry an optional dedicated detail page. */
@@ -64,11 +64,20 @@ export function getDetailPage(page?: DetailPage): DetailPage {
     links: page?.links ?? [],
     relatedProjectIds: page?.relatedProjectIds ?? [],
     model: page?.model ?? { mode: 'none' },
+    certificate: page?.certificate,
+    levels: page?.levels ?? [],
   };
 }
 
 export function emptyDetailPage(): DetailPage {
-  return { enabled: false, sections: [], links: [], relatedProjectIds: [], model: { mode: 'none' } };
+  return {
+    enabled: false,
+    sections: [],
+    links: [],
+    relatedProjectIds: [],
+    model: { mode: 'none' },
+    levels: [],
+  };
 }
 
 function randomId(prefix: string) {
@@ -81,6 +90,10 @@ export function newDetailPageSection(): DetailPageSection {
 
 export function newDetailPageLink(): DetailPageLink {
   return { id: randomId('link'), label: '', url: '' };
+}
+
+export function newLevelEntry(): LevelEntry {
+  return { id: randomId('level'), label: '' };
 }
 
 /**

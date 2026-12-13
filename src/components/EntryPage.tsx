@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Award, BookMarked, Box, Download, FileText } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Award, BookMarked, Box, Download, FileCheck, FileText } from 'lucide-react';
 import type { HonorItem, Project, Publication } from '../data/siteData';
 import { getDetailPage, getEntryResourceUrl, type EntryKind } from '../data/entryPages';
 import { getEntryModel } from '../data/entryModels';
@@ -38,6 +38,7 @@ export function EntryPage({ kind, record, projects, author, backHref, backLabel 
   const modelUrl = record.modelUrl?.trim() || configuredModel.src;
   const modelCaption = record.modelUrl?.trim() ? record.modelCaption : configuredModel.caption;
   const hasModel = !!modelUrl;
+  const levels = page.levels.filter((l) => l.label.trim());
   const exhibitRef = useRef<HTMLElement>(null);
   const [modelEnabled, setModelEnabled] = useState(false);
   const [citationOpen, setCitationOpen] = useState(false);
@@ -87,11 +88,23 @@ export function EntryPage({ kind, record, projects, author, backHref, backLabel 
                 <span>{paper.venue}{paper.location ? ` · ${paper.location}` : ''}</span>
               </p>
             )}
-            {hasModel && (
+            {(hasModel || page.certificate) && (
               <div className="record-hero__actions">
-                <button type="button" className="project-action project-action--primary" onClick={openModel}>
-                  <Box size={17} aria-hidden="true" /> View 3D exhibit
-                </button>
+                {page.certificate && (
+                  <a
+                    href={page.certificate.dataUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="project-action project-action--primary"
+                  >
+                    <FileCheck size={17} aria-hidden="true" /> View certificate
+                  </a>
+                )}
+                {hasModel && (
+                  <button type="button" className="project-action project-action--primary" onClick={openModel}>
+                    <Box size={17} aria-hidden="true" /> View 3D exhibit
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -126,6 +139,35 @@ export function EntryPage({ kind, record, projects, author, backHref, backLabel 
           </ScrollReveal>
         </div>
       </section>
+
+      {levels.length > 0 && (
+        <section className="record-section record-section--soft" aria-labelledby="record-levels-title">
+          <div className="project-shell record-columns">
+            <ScrollReveal>
+              <p className="project-kicker">Progression</p>
+              <h2 id="record-levels-title" className="project-title">Levels reached.</h2>
+            </ScrollReveal>
+            <ul className="record-resources">
+              {levels.map((level) => (
+                <li key={level.id}>
+                  {level.certificate ? (
+                    <a
+                      href={level.certificate.dataUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="project-inline-link"
+                    >
+                      {level.label} <ArrowUpRight size={15} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <span>{level.label}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {hasModel && (
         <section ref={exhibitRef} className="record-section record-section--soft record-exhibit" aria-labelledby="record-model-title">

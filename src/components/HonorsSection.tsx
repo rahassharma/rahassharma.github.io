@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, Award, Box, ChevronDown } from 'lucide-react';
+import { ArrowUpRight, Award, Box, ChevronDown, FileCheck } from 'lucide-react';
 import { HonorItem } from '../data/siteData';
 import { entryHref, getDetailPage } from '../data/entryPages';
 import { getEntryModel } from '../data/entryModels';
@@ -22,6 +22,7 @@ const HonorRow: React.FC<{ honor: HonorItem; index: number }> = ({ honor, index 
   const modelCaption = honor.modelUrl?.trim() ? honor.modelCaption : configuredModel.caption;
   const hasModel = !!modelSrc;
   const hasFullPage = detailPage.enabled;
+  const levels = detailPage.levels.filter((l) => l.label.trim());
 
   return (
     <ScrollReveal variant="up" delay={index * 90}>
@@ -44,6 +45,15 @@ const HonorRow: React.FC<{ honor: HonorItem; index: number }> = ({ honor, index 
               <Award className="h-3 w-3" />
               {honor.distinction}
             </span>
+            {levels.map((level) => (
+              <span
+                key={level.id}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono-meta text-[11px] font-medium text-[var(--accent)]"
+              >
+                <Award className="h-3 w-3" />
+                {level.label}
+              </span>
+            ))}
             {honor.credentialMeta && (
               <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono-meta text-[11px] text-[var(--text-secondary)]">
                 {honor.credentialMeta}
@@ -64,6 +74,17 @@ const HonorRow: React.FC<{ honor: HonorItem; index: number }> = ({ honor, index 
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono-meta text-[11px] font-medium text-[var(--text)] transition-all duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
             >
               Full story <ArrowUpRight className="h-3 w-3" />
+            </a>
+          )}
+          {detailPage.certificate && (
+            <a
+              href={detailPage.certificate.dataUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono-meta text-[11px] font-medium text-[var(--text)] transition-all duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            >
+              <FileCheck className="h-3 w-3" />
+              View certificate
             </a>
           )}
           {hasModel && (

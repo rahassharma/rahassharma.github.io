@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, BookMarked, Box, ChevronDown, FileText, Info } from 'lucide-react';
+import { ArrowUpRight, BookMarked, Box, ChevronDown, FileCheck, FileText, Info } from 'lucide-react';
 import { Publication } from '../data/siteData';
 import { entryHref, getDetailPage } from '../data/entryPages';
 import { getEntryModel } from '../data/entryModels';
@@ -52,6 +52,7 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
           const hasModel = !!modelSrc;
           const isModelOpen = openModelId === pub.id;
           const hasFullPage = detailPage.enabled;
+          const levels = detailPage.levels.filter((l) => l.label.trim());
 
           return (
             <Scroll3DStage key={pub.id} intensity={0.85}>
@@ -74,6 +75,15 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
                         <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono-meta text-[11px] text-[var(--text-secondary)]">
                           {pub.role}
                         </span>
+                        {levels.map((level) => (
+                          <span
+                            key={level.id}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 font-mono-meta text-[11px] font-medium text-[var(--accent)]"
+                          >
+                            <FileText className="h-3 w-3" />
+                            {level.label}
+                          </span>
+                        ))}
                         {pub.credentialMeta && (
                           <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono-meta text-[11px] text-[var(--text-secondary)]">
                             {pub.credentialMeta}
@@ -137,6 +147,17 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
                             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono-meta text-[11px] font-medium text-[var(--text)] transition-all duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
                           >
                             Full write-up <ArrowUpRight className="h-3 w-3" />
+                          </a>
+                        )}
+                        {detailPage.certificate && (
+                          <a
+                            href={detailPage.certificate.dataUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono-meta text-[11px] font-medium text-[var(--text)] transition-all duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                          >
+                            <FileCheck className="h-3 w-3" />
+                            View certificate
                           </a>
                         )}
                         {hasModel && (

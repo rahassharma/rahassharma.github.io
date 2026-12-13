@@ -7,8 +7,10 @@ import {
   getEntryResourceUrl,
   newDetailPageLink,
   newDetailPageSection,
+  newLevelEntry,
 } from '../data/entryPages';
 import type { EntryKind } from '../data/entryPages';
+import { CertificateEditor } from './CertificateEditor';
 import { EntryModelEditor } from './EntryModelEditor';
 
 const inputCls =
@@ -64,6 +66,14 @@ export function EntryPageEditor({
     patch({ links: value.links.map((l) => (l.id === id ? { ...l, [field]: text } : l)) });
   }
 
+  function updateLevelLabel(id: string, text: string) {
+    patch({ levels: value.levels.map((l) => (l.id === id ? { ...l, label: text } : l)) });
+  }
+
+  function updateLevelCertificate(id: string, certificate: DetailPage['certificate']) {
+    patch({ levels: value.levels.map((l) => (l.id === id ? { ...l, certificate } : l)) });
+  }
+
   return (
     <details className="group/entry-settings rounded-xl border border-[var(--border)] bg-[var(--surface)]">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-medium [&::-webkit-details-marker]:hidden">
@@ -96,6 +106,54 @@ export function EntryPageEditor({
             </a>
           )}
         </div>
+
+        <fieldset className="space-y-3 border-t border-[var(--border)] pt-3">
+          <legend className="pr-2 text-sm font-semibold">Certificate</legend>
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+            Upload the award letter, participation certificate, or other proof document for this {label}. Shown as a "View certificate" link on the home page row and the full page.
+          </p>
+          <CertificateEditor certificate={value.certificate} onChange={(certificate) => patch({ certificate })} />
+        </fieldset>
+
+        <fieldset className="space-y-3 border-t border-[var(--border)] pt-3">
+          <legend className="pr-2 text-sm font-semibold">Levels</legend>
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+            Optional. For a competition reached in stages (e.g. School → Zonal → State → National), add one entry per level
+            reached, each with its own certificate. Every level's label also shows as its own badge on the home page row,
+            alongside the main distinction badge above.
+          </p>
+          {value.levels.map((level, index) => (
+            <div key={level.id} className="space-y-2 rounded-lg border border-[var(--border)] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium">Level {index + 1}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove level ${index + 1}`}
+                  onClick={() => patch({ levels: value.levels.filter(({ id }) => id !== level.id) })}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] text-[var(--text-secondary)] hover:text-red-600 cursor-pointer"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+              <Field label="Level badge label">
+                <input
+                  className={inputCls}
+                  placeholder="e.g. Zonal Level, State Level"
+                  value={level.label}
+                  onChange={(e) => updateLevelLabel(level.id, e.target.value)}
+                />
+              </Field>
+              <CertificateEditor
+                label="Level certificate (PDF)"
+                certificate={level.certificate}
+                onChange={(certificate) => updateLevelCertificate(level.id, certificate)}
+              />
+            </div>
+          ))}
+          <button type="button" className={addCls} onClick={() => patch({ levels: [...value.levels, newLevelEntry()] })}>
+            <Plus size={14} aria-hidden="true" /> Add a level section
+          </button>
+        </fieldset>
 
         <EntryModelEditor kind={kind} model={value.model} onChange={(model) => patch({ model })} />
 
